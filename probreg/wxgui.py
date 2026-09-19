@@ -678,6 +678,7 @@ class EditorPanelRt(wxrt.RichTextCtrl):
         attr.SetFlags(wx.TEXT_ATTR_FONT)
         if self.GetStyle(self.GetInsertionPoint(), attr):
             fontData.SetInitialFont(attr.GetFont())
+        self._fontdata = fontData   # tbv unittest
         with wx.FontDialog(self, fontData) as dlg:
             if dlg.ShowModal() == wx.ID_OK:
                 fontData = dlg.GetFontData()

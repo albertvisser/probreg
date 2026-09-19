@@ -401,7 +401,7 @@ class PageGui(qtw.QFrame):
             hbox.addWidget(btn)
             buttons.append(btn)
         hbox.addStretch()
-        if sizer:
+        if sizer is not None:
             sizer.addLayout(hbox)
         else:
             self.sizer.addLayout(hbox)
