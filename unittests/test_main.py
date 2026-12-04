@@ -2537,6 +2537,7 @@ class TestPage:
         testobj.appbase.use_separate_subject = False
         testobj.vulp()
         assert capsys.readouterr().out == (
+                'call Page.enable_buttons(False)\n'
                 'call MainWindow.set_windowtitle(aha | xx titel)\n'
                 'call MainWindow.set_statusmessage()\n'
                 'called MainWindow.enable_all_other_tabs() with arg `False`\n')
@@ -2549,6 +2550,7 @@ class TestPage:
         testobj.appbase.use_separate_subject = False
         testobj.vulp()
         assert capsys.readouterr().out == (
+                'call Page.enable_buttons(False)\n'
                 'call MainWindow.set_windowtitle(aha | xx titel)\n'
                 'call MainWindow.set_statusmessage()\n'
                 'called MainWindow.enable_all_other_tabs() with arg `True`\n')
@@ -2566,6 +2568,7 @@ class TestPage:
         testobj.toolbar = 'toolbar'
         testobj.vulp()
         assert capsys.readouterr().out == (
+                'call Page.enable_buttons(False)\n'
                 'call MainWindow.set_windowtitle(aha | xx titel)\n'
                 'call MainWindow.set_statusmessage()\n'
                 "call Page.get_pagetext()\n"
@@ -2578,6 +2581,7 @@ class TestPage:
         testobj.appbase.use_rt = True
         testobj.vulp()
         assert capsys.readouterr().out == (
+                'call Page.enable_buttons(False)\n'
                 'call MainWindow.set_windowtitle(aha | xx titel)\n'
                 'call MainWindow.set_statusmessage()\n'
                 "call Page.get_pagetext()\n"
@@ -2590,6 +2594,7 @@ class TestPage:
         testobj.book.pagedata.arch = True
         testobj.vulp()
         assert capsys.readouterr().out == (
+                'call Page.enable_buttons(False)\n'
                 'call MainWindow.set_windowtitle(aha | xx titel)\n'
                 'call MainWindow.set_statusmessage()\n'
                 "call Page.get_pagetext()\n"
@@ -2602,6 +2607,7 @@ class TestPage:
         testobj.book.pagedata = None
         testobj.vulp()
         assert capsys.readouterr().out == (
+                'call Page.enable_buttons(False)\n'
                 "call MainWindow.set_windowtitle(aha | rest)\n"
                 'call MainWindow.set_statusmessage()\n'
                 "call PageGui.set_textarea_contents with args ('text1', '')\n"
@@ -2625,6 +2631,7 @@ class TestPage:
         testobj.appbase.use_separate_subject = True
         testobj.vulp()
         assert capsys.readouterr().out == (
+                'call Page.enable_buttons(False)\n'
                 'call MainWindow.set_windowtitle(xx over - titel)\n'
                 'call MainWindow.set_statusmessage()\n'
                 'called MainWindow.enable_all_other_tabs() with arg `True`\n')

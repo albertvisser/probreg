@@ -717,7 +717,7 @@ class Page:
                 text = f'{self.appbase.filename}: {text}'
         else:
             # state = self.book.current_tab == 1 and self.book.newitem
-            # self.enable_buttons(state)
+            self.enable_buttons(False)
             # if state:
             #     self.book.changed_item = not state  # zorgen dat deze hier altijd uit staat
             text = self.book.tabs[self.book.current_tab].split(None, 1)[1]
