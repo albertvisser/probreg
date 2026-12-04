@@ -537,6 +537,11 @@ class TestMainWindow:
             """
             print("called MainWindow.select_datatype")
             self.datatype = testee.shared.DataType.MNG
+        def mock_select_datatype_t(self):
+            """stub
+            """
+            print("called MainWindow.select_datatype")
+            self.datatype = testee.shared.DataType.TRC
         def mock_create_book(self):
             """stub
             """
@@ -561,6 +566,10 @@ class TestMainWindow:
             """stub
             """
             print('called.MainWindow.open_mongo()')
+        def mock_open_trac(self):
+            """stub
+            """
+            print('called.MainWindow.open_trac()')
         monkeypatch.setattr(testee.dmls, 'get_projnames', mock_get)
         monkeypatch.setattr(testee.MainWindow, 'determine_datatype_from_filename', mock_determine)
         monkeypatch.setattr(testee.MainWindow, 'select_datatype', mock_select_datatype_x)
@@ -571,6 +580,7 @@ class TestMainWindow:
         monkeypatch.setattr(testee.MainWindow, 'startfile', mock_startfile)
         monkeypatch.setattr(testee.MainWindow, 'open_sql', mock_open_sql)
         monkeypatch.setattr(testee.MainWindow, 'open_mongo', mock_open_mongo)
+        monkeypatch.setattr(testee.MainWindow, 'open_trac', mock_open_trac)
         testobj = testee.MainWindow('parent', 'some name')
         assert testobj.parent == 'parent'
         assert testobj.title == 'Actieregistratie'
@@ -584,6 +594,7 @@ class TestMainWindow:
         assert hasattr(testobj, 'gui')
         # de uitkomst van deze is verschillend per aansturing
         assert testobj.datatype == testee.shared.DataType.XML
+        assert not testobj.use_tracdb
         assert not testobj.work_with_user
         assert testobj.user == 1
         assert testobj.is_user
@@ -609,6 +620,7 @@ class TestMainWindow:
         monkeypatch.setattr(testee.MainWindow, 'select_datatype', mock_select_datatype_x_f)
         testobj = testee.MainWindow('parent')
         assert testobj.datatype == testee.shared.DataType.XML
+        assert not testobj.use_tracdb
         assert not testobj.work_with_user
         assert testobj.user == 1
         assert testobj.is_user
@@ -634,13 +646,14 @@ class TestMainWindow:
         testobj = None
         with pytest.raises(SystemExit) as exc:
             testobj = testee.MainWindow('parent')
-        assert str(exc.value) == "No projects found; add one ior more in the webapp first"
+        assert str(exc.value) == "No projects found; add one or more in the webapp first"
         assert capsys.readouterr().out == ("called dmls.get_projnames\n"
                                            'called MainGui.__init__()\n'
                                            'called MainWindow.select_datatype\n')
         monkeypatch.setattr(testee.dmls, 'get_projnames', mock_get_2)
         testobj = testee.MainWindow('parent')
         assert testobj.datatype == testee.shared.DataType.SQL
+        assert not testobj.use_tracdb
         assert testobj.work_with_user
         assert testobj.user is None
         assert not testobj.is_user
@@ -665,6 +678,7 @@ class TestMainWindow:
         monkeypatch.setattr(testee.MainWindow, 'select_datatype', mock_select_datatype_m)
         testobj = testee.MainWindow('parent')
         assert testobj.datatype == testee.shared.DataType.MNG
+        assert not testobj.use_tracdb
         assert not testobj.work_with_user
         assert testobj.user == 1
         assert testobj.is_user
@@ -686,12 +700,41 @@ class TestMainWindow:
                 f" ('Alt+Right', {testobj.goto_next})]\n"
                 'called.MainWindow.create_book_pages()\n'
                 'called.MainWindow.open_mongo()\n')
+        monkeypatch.setattr(testee.MainWindow, 'select_datatype', mock_select_datatype_t)
+        testobj = testee.MainWindow('parent')
+        assert testobj.datatype == testee.shared.DataType.TRC
+        assert testobj.use_tracdb
+        assert not testobj.work_with_user
+        assert testobj.user == 1
+        assert not testobj.is_user
+        assert not testobj.is_admin
+        assert not testobj.multiple_files
+        assert not testobj.multiple_projects
+        assert not testobj.use_text_panels
+        assert not testobj.use_rt
+        assert testobj.use_separate_subject
+        assert capsys.readouterr().out == (
+                "called dmls.get_projnames\n"
+                'called MainGui.__init__()\n'
+                'called MainWindow.select_datatype\n'
+                'called.MainWindow.create_book()\n'
+                'called MainGui.create_menu()\n'
+                'called MainGui.enable_settingsmenu()\n'
+                'called MainGui.create_actions with arg'
+                f" [('Ctrl+P', {testobj.print_something}), ('Alt+Left', {testobj.goto_prev}),"
+                f" ('Alt+Right', {testobj.goto_next})]\n"
+                'called.MainWindow.create_book_pages()\n'
+                'called.MainWindow.open_trac()\n')
 
     def test_determine_datatype_from_filename(self, monkeypatch, capsys):
         """unittest for MainWindow.determine_datatype_from_filename
         """
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.determine_datatype_from_filename('xml')
+        assert testobj.datatype == testee.shared.DataType.XML
+        assert (testobj.dirname, testobj.filename) == ('', '')
+        testobj.datatype = None
+        testobj.determine_datatype_from_filename('XML')
         assert testobj.datatype == testee.shared.DataType.XML
         assert (testobj.dirname, testobj.filename) == ('', '')
 
@@ -721,9 +764,17 @@ class TestMainWindow:
         testobj.determine_datatype_from_filename('sql')
         assert testobj.datatype == testee.shared.DataType.SQL
         assert (testobj.dirname, testobj.filename) == ('', '')
+        testobj.datatype = None
+        testobj.determine_datatype_from_filename('SQL')
+        assert testobj.datatype == testee.shared.DataType.SQL
+        assert (testobj.dirname, testobj.filename) == ('', '')
 
         testobj.datatype = None
         testobj.determine_datatype_from_filename('django')
+        assert testobj.datatype == testee.shared.DataType.SQL
+        assert (testobj.dirname, testobj.filename) == ('', '')
+        testobj.datatype = None
+        testobj.determine_datatype_from_filename('Django')
         assert testobj.datatype == testee.shared.DataType.SQL
         assert (testobj.dirname, testobj.filename) == ('', '')
 
@@ -748,10 +799,37 @@ class TestMainWindow:
         testobj.determine_datatype_from_filename('mongo')
         assert testobj.datatype == testee.shared.DataType.MNG
         assert (testobj.dirname, testobj.filename) == ('', '')
+        testobj.datatype = None
+        testobj.determine_datatype_from_filename('Mongo')
+        assert testobj.datatype == testee.shared.DataType.MNG
+        assert (testobj.dirname, testobj.filename) == ('', '')
 
         testobj.datatype = None
         testobj.determine_datatype_from_filename('mongodb')
         assert testobj.datatype == testee.shared.DataType.MNG
+        assert (testobj.dirname, testobj.filename) == ('', '')
+        testobj.datatype = None
+        testobj.determine_datatype_from_filename('mongoDB')
+        assert testobj.datatype == testee.shared.DataType.MNG
+        assert (testobj.dirname, testobj.filename) == ('', '')
+
+        testobj.datatype = None
+        testobj.filename = ''
+        testobj.determine_datatype_from_filename('trac')
+        assert testobj.datatype == testee.shared.DataType.TRC
+        assert (testobj.dirname, testobj.filename) == ('', '')
+        testobj.datatype = None
+        testobj.determine_datatype_from_filename('Trac')
+        assert testobj.datatype == testee.shared.DataType.TRC
+        assert (testobj.dirname, testobj.filename) == ('', '')
+
+        testobj.datatype = None
+        testobj.determine_datatype_from_filename('tracdb')
+        assert testobj.datatype == testee.shared.DataType.TRC
+        assert (testobj.dirname, testobj.filename) == ('', '')
+        testobj.datatype = None
+        testobj.determine_datatype_from_filename('tracDB')
+        assert testobj.datatype == testee.shared.DataType.TRC
         assert (testobj.dirname, testobj.filename) == ('', '')
 
     def test_select_datatype(self, monkeypatch, capsys):
@@ -762,7 +840,7 @@ class TestMainWindow:
             """stub
             """
             nonlocal counter
-            choice = ('XML', 'SQL', 'MNG', 'something else')[counter]
+            choice = ('XML', 'Django', 'MongoDB', 'Trac', 'something else')[counter]
             print('called gui.get_choice_item()')
             counter += 1
             return choice
@@ -774,6 +852,8 @@ class TestMainWindow:
         assert testobj.datatype == testee.shared.DataType.SQL
         testobj.select_datatype()
         assert testobj.datatype == testee.shared.DataType.MNG
+        testobj.select_datatype()
+        assert testobj.datatype == testee.shared.DataType.TRC
         with pytest.raises(SystemExit) as exc:
             testobj.select_datatype()
         assert str(exc.value) == 'No datatype selected'
@@ -1211,7 +1291,21 @@ class TestMainWindow:
         monkeypatch.setattr(testee.MainWindow, 'startfile', mock_startfile)
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.open_mongo()
-        assert testobj.filename == 'default'
+        assert testobj.filename == 'MongoDB'
+        assert capsys.readouterr().out == 'called MainWindow.startfile()\n'
+
+    def test_open_trac(self, monkeypatch, capsys):
+        """unittest for MainWindow.open_trac
+        """
+        def mock_startfile(self):
+            """stub
+            """
+            print('called MainWindow.startfile()')
+
+        monkeypatch.setattr(testee.MainWindow, 'startfile', mock_startfile)
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        testobj.open_trac()
+        assert testobj.filename == 'TracDB'
         assert capsys.readouterr().out == 'called MainWindow.startfile()\n'
 
     def test_print_something(self, monkeypatch, capsys):
@@ -1783,6 +1877,7 @@ class TestMainWindow:
                         "    Alt-Ctrl-Z overal:             wijzigingen ongedaan maken\n"
                         "    Shift-Ctrl-N op laatste tab:   nieuwe regel opvoeren\n"
                         "    Ctrl-up/down op laatste tab:   omhoog/omlaag in list")
+        helptext_trac = "\n\nDit is een read-only versie, dus wijzigen en opslaan werkt hier niet"
 
         monkeypatch.setattr(testee.gui, 'show_message', mock_show_message)
         testobj = self.setup_testobj(monkeypatch, capsys)
@@ -1792,6 +1887,7 @@ class TestMainWindow:
         testobj.helptext = ''
         testobj.multiple_files = True
         testobj.multiple_projects = False
+        testobj.use_tracdb = False
         testobj.hotkey_help()
         text = helptext_dl1 + helptext_multif + helptext_dl2
         assert capsys.readouterr().out == f'called gui.show_message(`{text}`)\n'
@@ -1806,6 +1902,11 @@ class TestMainWindow:
         testobj.multiple_projects = False
         testobj.hotkey_help()
         text = helptext_dl1 + helptext_dl2
+        assert capsys.readouterr().out == f'called gui.show_message(`{text}`)\n'
+        testobj.helptext = ''
+        testobj.use_tracdb = True
+        testobj.hotkey_help()
+        text = helptext_dl1 + helptext_dl2 + helptext_trac
         assert capsys.readouterr().out == f'called gui.show_message(`{text}`)\n'
 
     def test_silly_menu(self, monkeypatch, capsys):
@@ -2413,11 +2514,18 @@ class TestPage:
         testobj.seltitel = 'hallo'
         testobj.appbase.is_user = True
         testobj.appbase.title = 'aha'
+        testobj.appbase.filename = 'xxx'
         testobj.book.newitem = False
         testobj.book.current_tab = 0
         testobj.vulp()
         assert capsys.readouterr().out == (
                 'call MainWindow.set_windowtitle(aha | hallo)\n'
+                'call MainWindow.set_statusmessage()\n'
+                'called MainWindow.enable_all_other_tabs() with arg `True`\n')
+        testobj.appbase.filename = 'xxxDB'
+        testobj.vulp()
+        assert capsys.readouterr().out == (
+                'call MainWindow.set_windowtitle(aha | xxxDB: hallo)\n'
                 'call MainWindow.set_statusmessage()\n'
                 'called MainWindow.enable_all_other_tabs() with arg `True`\n')
         testobj = self.setup_testobj(monkeypatch, capsys)
@@ -2590,6 +2698,7 @@ class TestPage:
         testobj = self.setup_testobj(monkeypatch, capsys)
         monkeypatch.setattr(testee.shared, 'Actie', {'X': MockActieN})
         testobj.book.fnaam = 'fnaam'
+        testobj.book.gui = 'bookgui'
         testobj.appbase.datatype = 'X'
         testobj.appbase.is_user = False
         testobj.appbase.user = ''
@@ -2599,7 +2708,7 @@ class TestPage:
         assert not testobj.book.newitem
         assert capsys.readouterr().out == (
                 "called gui.show_message with args"
-                f" ({testobj.book}, 'Opvoeren niet toegestaan, u bent niet ingelogd',"
+                " ('bookgui', 'Opvoeren niet toegestaan, u bent niet ingelogd',"
                 " 'Navigatie niet toegestaan')\n")
         testobj.appbase.is_user = True
         testobj.appbase.user = 'user1'
@@ -2659,6 +2768,7 @@ class TestPage:
         testobj.book.current_tab = 0
         testobj.book.current_item = 0
         testobj.book.oldselection = 'old selection'
+        testobj.book.gui = 'bookgui'
         testobj.appbase.title = 'apptitle'
         testobj.appbase.exiting = True
         assert testobj.leavep(1)
@@ -3569,6 +3679,12 @@ class TestPage0:
             print('called dml.get_acties with args', args)
             return [['x0', 'y', '1', '1', 'q', 'r', 's', True],
                     ['x1', 'y', '1', '1', 'q', 'r', 's', False]]
+        def mock_get_acties_9(*args):
+            """stub
+            """
+            print('called dml.get_acties with args', args)
+            return [['x0', 'y', 'xxx', 'yyy', 'q', 'r', 's', 't', 'u'],
+                    ['x1', 'y', 'xxx', 'yyy', 'q', 'r', 's', 't', 'u']]
         def mock_get_acties_10(*args):
             """stub
             """
@@ -3588,6 +3704,7 @@ class TestPage0:
 
         monkeypatch.setattr(testee.shared, 'get_acties', {'7': mock_get_acties_7,
                                                           '8': mock_get_acties_8,
+                                                          '9': mock_get_acties_9,
                                                           '10': mock_get_acties_10,
                                                           'other': mock_get_acties_other})
         testobj.set_listitem_values = mock_set
@@ -3624,6 +3741,21 @@ class TestPage0:
                 "called PageGui.add_listitem with args ('p0list', 'x1')\n"
                 "called Page0.set_listitem_values with args"
                 " ('p0list', None, ['x1', '1.start', '1.first', 'q', 'r', 's', False])\n")
+
+        testobj.appbase.sel_args = {}
+        testobj.appbase.datatype = '9'
+        testobj.populate_list()
+        assert testobj.book.data == {0: ('x0', 'y', 'xxx.xxx', 'yyy.yyy', 'q', 'r', 's', ''),
+                                     1: ('x1', 'y', 'xxx.xxx', 'yyy.yyy', 'q', 'r', 's', '')}
+        assert capsys.readouterr().out == (
+                "called PageGui.clear_list with args ('p0list',)\n"
+                "called dml.get_acties with args ('testfile', {}, '', 'me')\n"
+                "called PageGui.add_listitem with args ('p0list', 'x0')\n"
+                "called Page0.set_listitem_values with args"
+                " ('p0list', None, ['x0', 'xxx.xxx', 'yyy.yyy', 'q', 'r', 's', ''])\n"
+                "called PageGui.add_listitem with args ('p0list', 'x1')\n"
+                "called Page0.set_listitem_values with args"
+                " ('p0list', None, ['x1', 'xxx.xxx', 'yyy.yyy', 'q', 'r', 's', ''])\n")
 
         testobj.appbase.sel_args = {'sel': 'args'}
         testobj.appbase.datatype = '10'
@@ -4157,6 +4289,7 @@ class TestPage1:
         testobj.get_fieldvalues = mock_get
         testobj.enable_fields = mock_enable
         testobj.appbase.is_user = True
+        testobj.appbase.use_tracdb = False
         testobj.book.pagedata = MockActie(new=True)
         testobj.book.newitem = True
         testobj.vulp()
@@ -4169,6 +4302,41 @@ class TestPage1:
                 "called PageGui.set_label_value with args ('text', '')\n"
                 "called PageGui.set_button_text with args ('arch', 'Archiveren')\n"
                 'called Page1.enable_fields with arg True\n')
+        testobj.appbase.use_tracdb = True
+        testobj.vulp()
+        assert capsys.readouterr().out == (
+                'called Page.super_vulp()\n'
+                "called PageGui.show_button with args ('abort', False)\n"
+                "called PageGui.set_textfield_value with args ('id', '2000-0001')\n"
+                "called PageGui.set_textfield_value with args ('date', 'datestring')\n"
+                "called Page1.get_fieldvalues\n"
+                "called PageGui.set_label_value with args ('text', '')\n"
+                "called PageGui.set_button_text with args ('arch', 'Archiveren')\n"
+                'called Page1.enable_fields with arg False\n')
+        testobj.appbase.is_user = False
+        testobj.appbase.use_tracdb = True
+        testobj.vulp()
+        assert capsys.readouterr().out == (
+                'called Page.super_vulp()\n'
+                "called PageGui.show_button with args ('abort', False)\n"
+                "called PageGui.set_textfield_value with args ('id', '2000-0001')\n"
+                "called PageGui.set_textfield_value with args ('date', 'datestring')\n"
+                "called Page1.get_fieldvalues\n"
+                "called PageGui.set_label_value with args ('text', '')\n"
+                "called PageGui.set_button_text with args ('arch', 'Archiveren')\n"
+                'called Page1.enable_fields with arg False\n')
+        testobj.appbase.use_tracdb = False
+        testobj.vulp()
+        assert capsys.readouterr().out == (
+                'called Page.super_vulp()\n'
+                "called PageGui.show_button with args ('abort', False)\n"
+                "called PageGui.set_textfield_value with args ('id', '2000-0001')\n"
+                "called PageGui.set_textfield_value with args ('date', 'datestring')\n"
+                "called Page1.get_fieldvalues\n"
+                "called PageGui.set_label_value with args ('text', '')\n"
+                "called PageGui.set_button_text with args ('arch', 'Archiveren')\n"
+                'called Page1.enable_fields with arg False\n')
+        testobj.appbase.is_user = True
 
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.id_text = 'id'
@@ -4193,6 +4361,7 @@ class TestPage1:
         testobj.appbase.use_separate_subject = True
         testobj.appbase.use_text_panels = True
         testobj.appbase.is_user = True
+        testobj.appbase.use_tracdb = False
         testobj.vulp()
         assert capsys.readouterr().out == (
                 'called Page.super_vulp()\n'
@@ -5664,9 +5833,10 @@ class TestSelectOptionsDialog:
             def set_checkbox_value(self, *args):
                 print('called SelectOptionsDialogGui.set_checkbox_value with args', args)
         testobj = self.setup_testobj(monkeypatch, capsys)
-        testobj.parent = types.SimpleNamespace(parent=types.SimpleNamespace(
-            use_separate_subject=False, cats={'0': ('x', 'a'), '1': ('y', 'b'), '2': ('z', 'c')},
-            stats={'0': ('a', 'x'), '1': ('b', 'y'), '2': ('c', 'z')}))
+        testobj.parent = types.SimpleNamespace(
+                parent=types.SimpleNamespace(use_separate_subject=False),
+                book=types.SimpleNamespace( cats={'0': ('x', 'a'), '1': ('y', 'b'), '2': ('z', 'c')},
+                                           stats={'0': ('a', 'x'), '1': ('b', 'y'), '2': ('c', 'z')}))
         testobj.gui = MockGui()
         testobj.cb_actie = 'actie'
         testobj.action_gt = 'action_gt'
@@ -5961,7 +6131,8 @@ class TestSelectOptionsDialog:
             print('called SelectOptionsDialogGui.get_checkbox_value with arg', arg)
             return True
         testobj = self.setup_testobj(monkeypatch, capsys)
-        testobj.parent = types.SimpleNamespace(parent=types.SimpleNamespace(cats={}))
+        testobj.parent = types.SimpleNamespace(book=types.SimpleNamespace(cats={}),
+                                               use_tracdb=False)
         testobj.gui = types.SimpleNamespace(get_checkbox_value=mock_get)
         testobj.check_cats = []
         assert testobj.get_cat_selargs() == []
@@ -5969,7 +6140,7 @@ class TestSelectOptionsDialog:
         testobj.check_cats = ['cat1', 'cat2']
         assert testobj.get_cat_selargs() == []
         assert capsys.readouterr().out == ""
-        testobj.parent.parent.cats = {0: ('yyy', 'sel_y')}
+        testobj.parent.book.cats = {0: ('yyy', 'sel_y')}
         assert testobj.get_cat_selargs() == []
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.get_checkbox_value with arg cat1\n")
@@ -5977,12 +6148,18 @@ class TestSelectOptionsDialog:
         assert testobj.get_cat_selargs() == ['sel_y']
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.get_checkbox_value with arg cat1\n")
-        testobj.parent.parent.cats = {0: ('yyy', 'sel_y'), 1: ('xxx', 'sel_x')}
+        testobj.parent.book.cats = {0: ('yyy', 'sel_y'), 1: ('xxx', 'sel_x')}
         assert testobj.get_cat_selargs() == ['sel_y', 'sel_x']
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.get_checkbox_value with arg cat1\n"
                 "called SelectOptionsDialogGui.get_checkbox_value with arg cat2\n")
-        testobj.parent.parent.cats = {0: ('yyy', 'sel_y'), 1: ('xxx', 'sel_x'), 2: ('zzz', 'sel_z')}
+        testobj.parent.use_tracdb = True
+        assert testobj.get_cat_selargs() == ['yyy', 'xxx']
+        assert capsys.readouterr().out == (
+                "called SelectOptionsDialogGui.get_checkbox_value with arg cat1\n"
+                "called SelectOptionsDialogGui.get_checkbox_value with arg cat2\n")
+        testobj.parent.use_tracdb = False
+        testobj.parent.book.cats = {0: ('yyy', 'sel_y'), 1: ('xxx', 'sel_x'), 2: ('zzz', 'sel_z')}
         with pytest.raises(IndexError):
             testobj.get_cat_selargs()
 
@@ -5998,7 +6175,8 @@ class TestSelectOptionsDialog:
         testobj = self.setup_testobj(monkeypatch, capsys)
         # assert testobj.get_stat_selargs() == "expected_result"
         # assert capsys.readouterr().out == ("")
-        testobj.parent = types.SimpleNamespace(parent=types.SimpleNamespace(stats={}))
+        testobj.parent = types.SimpleNamespace(book=types.SimpleNamespace(stats={}),
+                                               use_tracdb=False)
         testobj.gui = types.SimpleNamespace(get_checkbox_value=mock_get)
         testobj.check_stats = []
         assert testobj.get_stat_selargs() == []
@@ -6006,7 +6184,7 @@ class TestSelectOptionsDialog:
         testobj.check_stats = ['stat1', 'stat2']
         assert testobj.get_stat_selargs() == []
         assert capsys.readouterr().out == ""
-        testobj.parent.parent.stats = {0: ('yyy', 'sel_y')}
+        testobj.parent.book.stats = {0: ('yyy', 'sel_y')}
         assert testobj.get_stat_selargs() == []
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.get_checkbox_value with arg stat1\n")
@@ -6014,12 +6192,18 @@ class TestSelectOptionsDialog:
         assert testobj.get_stat_selargs() == ['sel_y']
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.get_checkbox_value with arg stat1\n")
-        testobj.parent.parent.stats = {0: ('yyy', 'sel_y'), 1: ('xxx', 'sel_x')}
+        testobj.parent.book.stats = {0: ('yyy', 'sel_y'), 1: ('xxx', 'sel_x')}
         assert testobj.get_stat_selargs() == ['sel_y', 'sel_x']
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.get_checkbox_value with arg stat1\n"
                 "called SelectOptionsDialogGui.get_checkbox_value with arg stat2\n")
-        testobj.parent.parent.stats = {0: ('yyy', 'sel_y'), 1: ('xxx', 'sel_x'), 2: ('zzz', 'sel_z')}
+        testobj.parent.use_tracdb = True
+        assert testobj.get_stat_selargs() == ['yyy', 'xxx']
+        assert capsys.readouterr().out == (
+                "called SelectOptionsDialogGui.get_checkbox_value with arg stat1\n"
+                "called SelectOptionsDialogGui.get_checkbox_value with arg stat2\n")
+        testobj.parent.use_tracdb = False
+        testobj.parent.book.stats = {0: ('yyy', 'sel_y'), 1: ('xxx', 'sel_x'), 2: ('zzz', 'sel_z')}
         with pytest.raises(IndexError):
             testobj.get_stat_selargs()
 

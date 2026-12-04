@@ -994,6 +994,13 @@ class TestPageGui:
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.enable_widget(widget, 'state')
         assert capsys.readouterr().out == ("called Widget.setEnabled with arg state\n")
+        monkeypatch.setattr(testee.qtw, 'QTextEdit', mockqtw.MockEditorWidget)
+        widget = mockqtw.MockEditorWidget()
+        assert capsys.readouterr().out == "called Editor.__init__\n"
+        testobj.enable_widget(widget, True)
+        assert capsys.readouterr().out == ("called Editor.setReadOnly with arg `False`\n")
+        testobj.enable_widget(widget, False)
+        assert capsys.readouterr().out == ("called Editor.setReadOnly with arg `True`\n")
 
     def test_move_cursor_to_end(self, monkeypatch, capsys):
         """unittest for PageGui.move_cursor_to_end
@@ -4083,7 +4090,7 @@ class TestSettOptionsDialogGui:
         assert capsys.readouterr().out == (
                 "called List.currentItem\n"
                 "called ListBox.openPersistentEditor with arg current item\n"
-                "called editItem with arg current item\n")
+                "called List.editItem with arg current item\n")
 
     def test_end_edit(self, monkeypatch, capsys):
         """unittest for SettOptionsDialogGui.end_edit
@@ -4108,7 +4115,7 @@ class TestSettOptionsDialogGui:
                 f"called List.addItem with arg `{result}`\n"
                 "called List.setCurrentItem\n"
                 f"called ListBox.openPersistentEditor with arg {result}\n"
-                f"called editItem with arg {result}\n")
+                f"called List.editItem with arg {result}\n")
 
     def test_remove_item(self, monkeypatch, capsys):
         """unittest for SettOptionsDialogGui.remove_item
@@ -4233,7 +4240,9 @@ class TestSettOptionsDialogGui:
                                            f"called List.addItem with arg `{item2}`\n")
         assert testobj.read_listbox_data(elb) == ['xxx', 'yyy']
         assert capsys.readouterr().out == ("called List.count\n"
+                                           "called List.item with arg 0\n"
                                            "called ListItem.text\n"
+                                           "called List.item with arg 1\n"
                                            "called ListItem.text\n")
 
 

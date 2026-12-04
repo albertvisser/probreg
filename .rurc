@@ -9,6 +9,7 @@ mongo = test_dml_mongo.py
 shared = test_shared.py
 qtgui = test_qtgui.py
 wxgui = test_wxgui.py
+trac = test_dml_trac.py
 
 [testees]
 main = probreg/main.py
@@ -18,4 +19,5 @@ mongo = probreg/dml_mongo.py
 shared = probreg/shared.py
 qtgui = probreg/qtgui.py
 wxgui = probreg/wxgui.py
+trac = probreg/dml_trac.py
 

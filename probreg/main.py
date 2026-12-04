@@ -37,20 +37,21 @@ class MainWindow:
         self.gui = gui.MainGui(self)
         if not self.datatype:
             self.select_datatype()
+        self.use_tracdb = self.datatype == shared.DataType.TRC
         self.work_with_user = self.datatype == shared.DataType.SQL
+        self.is_user = self.is_admin = False
         if self.work_with_user:
-            if not self.projnames:
-                raise SystemExit('No projects found; add one ior more in the webapp first')
             self.user = None                        # start without user
-            self.is_user = self.is_admin = False
+            if not self.projnames:
+                raise SystemExit('No projects found; add one or more in the webapp first')
         else:
             self.user = 1                           # pretend user
-            self.is_user = self.is_admin = True     # force editability
+            self.is_user = self.is_admin = not self.use_tracdb     # force editability if not Trac
         self.multiple_files = self.datatype == shared.DataType.XML
         self.multiple_projects = self.datatype == shared.DataType.SQL
         self.use_text_panels = self.datatype == shared.DataType.XML
         self.use_rt = self.datatype == shared.DataType.XML
-        self.use_separate_subject = self.datatype in (shared.DataType.SQL, shared.DataType.MNG)
+        self.use_separate_subject = self.datatype != shared.DataType.XML
         self.create_book()
         self.gui.create_menu()
         self.enable_settingsmenu()
@@ -65,18 +66,22 @@ class MainWindow:
                 self.startfile()
         elif self.datatype == shared.DataType.SQL:
             self.open_sql(do_sel=not bool(self.filename))
-        else:  # if self.datatype == shared.DataType.MNG:
+        elif self.datatype == shared.DataType.MNG:
             self.open_mongo()
+        else:  # if self.datatype == shared.DataType.TRC:
+            self.open_trac()
         self.initializing = False
 
     def determine_datatype_from_filename(self, fnaam):
         "get datatype from input parameters"
-        if fnaam == 'xml':
+        if fnaam.lower() == 'xml':
             self.datatype = shared.DataType.XML
-        elif fnaam in ('sql', 'django'):
+        elif fnaam.lower() in ('sql', 'django'):
             self.datatype = shared.DataType.SQL
-        elif fnaam in ('mongo', 'mongodb'):
+        elif fnaam.lower() in ('mongo', 'mongodb'):
             self.datatype = shared.DataType.MNG
+        elif fnaam.lower() in ('trac', 'tracdb'):
+            self.datatype = shared.DataType.TRC
         elif fnaam.lower() in self.projnames:
             self.datatype = shared.DataType.SQL
             self.filename = fnaam  # .lower()
@@ -88,13 +93,15 @@ class MainWindow:
     def select_datatype(self):
         "get datatype from user if not determinable from filename"
         self.filename = ''
-        choice = gui.get_choice_item(None, 'Select Mode', ['XML', 'SQL', 'MNG'])
+        choice = gui.get_choice_item(None, 'Select Mode', ['XML', 'Django', 'MongoDB', 'Trac'])
         if choice == 'XML':
             self.datatype = shared.DataType.XML
-        elif choice == 'SQL':
+        elif choice == 'Django':
             self.datatype = shared.DataType.SQL
-        elif choice == 'MNG':
+        elif choice == 'MongoDB':
             self.datatype = shared.DataType.MNG
+        elif choice == 'Trac':
+            self.datatype = shared.DataType.TRC
         else:
             raise SystemExit('No datatype selected')
 
@@ -229,7 +236,12 @@ class MainWindow:
 
     def open_mongo(self, event=None):
         "open database for the MongoDB version"
-        self.filename = 'default'
+        self.filename = 'MongoDB'
+        self.startfile()
+
+    def open_trac(self, event=None):
+        "open the Trac database"
+        self.filename = "TracDB"
         self.startfile()
 
     def print_something(self, event=None):
@@ -452,6 +464,9 @@ class MainWindow:
             elif self.multiple_projects:
                 lines.insert(8, "    Ctrl-O:                       selecteer een (ander) pr_o_ject")
                 lines.insert(8, "    Ctrl-N:                       start een _n_ieuw project")
+            if self.use_tracdb:
+                lines.append('')
+                lines.append("Dit is een read-only versie, dus wijzigen en opslaan werkt hier niet")
             self.helptext = "\n".join(lines)
         gui.show_message(self.gui, self.helptext)
 
@@ -698,6 +713,8 @@ class Page:
         # if self.appbase.datatype != shared.DataType.MNG:
         if self.book.current_tab == 0:
             text = self.seltitel
+            if self.appbase.filename.endswith('DB'):
+                text = f'{self.appbase.filename}: {text}'
         else:
             # state = self.book.current_tab == 1 and self.book.newitem
             # self.enable_buttons(state)
@@ -760,7 +777,7 @@ class Page:
         shared.log('opvoeren nieuwe actie')
         if not self.appbase.is_user:
             msg = 'Opvoeren niet toegestaan, u bent niet ingelogd'
-            gui.show_message(self.book, msg, "Navigatie niet toegestaan")
+            gui.show_message(self.book.gui, msg, "Navigatie niet toegestaan")
             return
         if self.leavep(1):
             self.book.oldselection = self.book.current_item
@@ -809,10 +826,10 @@ class Page:
                 msg = "Selecteer eerst een actie"
                 ok_to_leave = False
             if not ok_to_leave:
-                gui.show_message(self.book, msg, "Navigatie niet toegestaan")
+                gui.show_message(self.book.gui, msg, "Navigatie niet toegestaan")
         elif self.book.current_tab == 1 and self.book.newitem:
             if newtab > 1:
-                gui.show_message(self.book,
+                gui.show_message(self.book.gui,
                                  "Nieuwe actie: navigatie naar vervolgpagina's niet toegestaan",
                                  self.appbase.title)
                 ok_to_leave = False
@@ -1094,8 +1111,8 @@ class Page0(Page):
             if len(item) == 7:  # type == self.appbase.shared.DataType.XML:
                 self.book.data[idx] = (item[0],
                                        item[1],
-                                       ".".join((item[3][1], item[3][0])),
-                                       ".".join((item[2][1], item[2][0])),
+                                       f"{item[3][1]}.{item[3][0]}",
+                                       f"{item[2][1]}.{item[2][0]}",
                                        item[5],
                                        item[4],
                                        item[6] == 'arch')
@@ -1104,17 +1121,29 @@ class Page0(Page):
                 stats = {y: x for x, y in self.book.stats.values()}
                 self.book.data[idx] = (item[0],
                                        item[1],
-                                       '.'.join((item[2], cats[item[2]])),
-                                       '.'.join((item[3], stats[item[3]])),
+                                       f'{item[2]}.{cats[item[2]]}',
+                                       f'{item[3]}.{stats[item[3]]}',
                                        item[4],
                                        item[5],
                                        item[6],
                                        item[7])
+            elif len(item) == 9:  # type == self.appbase.shared.DataType.TRC:
+                cats = {y: x for x, y in self.book.cats.values()}
+                stats = {y: x for x, y in self.book.stats.values()}
+                self.book.data[idx] = (item[0],
+                                       item[1],
+                                       f'{item[2]}.{item[2]}',
+                                       f'{item[3]}.{item[3]}',
+                                       item[4],
+                                       item[5],
+                                       item[6],
+                                       '')
+                # laatste twee items zijn om de 9 vol te maken, voor de herkenbaarheid
             elif len(item) == 10:  # type == self.appbase.shared.DataType.SQL:
                 self.book.data[idx] = (item[0],
                                        item[1],
-                                       ".".join((item[5], item[4])),
-                                       ".".join((str(item[3]), item[2])),
+                                       f"{item[5]}.{item[4]}",
+                                       f"{str(item[3])}.{item[2]}",
                                        item[8],
                                        item[6],
                                        item[7],
@@ -1197,7 +1226,7 @@ class Page0(Page):
                 self.vulp()
             except shared.DataError[self.appbase.datatype] as msg:
                 self.book.rereadlist = False
-                gui.show_message(self, str(msg))
+                gui.show_message(self.gui, str(msg))
             else:
                 break
 
@@ -1233,7 +1262,7 @@ class Page0(Page):
             # moet hier soms nog het daadwerkelijke sorteren tussen (bij XML)?
             except shared.DataError[self.appbase.datatype] as msg:
                 self.book.rereadlist = False
-                gui.show_message(self, str(msg))
+                gui.show_message(self.gui, str(msg))
         else:
             self.gui.enable_sorting(True)
 
@@ -1327,7 +1356,7 @@ class Page1(Page):
             self.gui.set_label_value(self.archive_text, '')
             self.gui.set_button_text(self.archive_button, "Archiveren")
 
-        if not self.appbase.is_user:
+        if  not self.appbase.is_user or self.appbase.use_tracdb:
             aanuit = False
         self.enable_fields(aanuit)
 
@@ -1850,16 +1879,16 @@ class SelectOptionsDialog:
 
         set_checkbox = False
         if "soort" in sel_args:
-            for x in self.parent.parent.cats:
-                if self.parent.parent.cats[x][-1] in sel_args["soort"]:
+            for x in self.parent.book.cats:
+                if self.parent.book.cats[x][-1] in sel_args["soort"]:
                     self.gui.set_checkbox_value(self.check_cats[int(x)], True)
                     set_checkbox = True
         self.gui.set_checkbox_value(self.cb_soort, set_checkbox)
 
         set_checkbox = False
         if "status" in sel_args:
-            for x in self.parent.parent.stats:
-                if self.parent.parent.stats[x][-1] in sel_args["status"]:
+            for x in self.parent.book.stats:
+                if self.parent.book.stats[x][-1] in sel_args["status"]:
                     self.gui.set_checkbox_value(self.check_stats[int(x)], True)
                     set_checkbox = True
         self.gui.set_checkbox_value(self.cb_status, set_checkbox)
@@ -1951,14 +1980,18 @@ class SelectOptionsDialog:
 
     def get_cat_selargs(self):
         "check conditions for filtering on category"
-        return [self.parent.parent.cats[x][-1]
-                for x in range(len(self.parent.parent.cats.keys()))
+        # breakpoint()
+        i = 0 if self.parent.use_tracdb else -1
+        return [self.parent.book.cats[x][i]
+                for x in range(len(self.parent.book.cats.keys()))
                 if self.gui.get_checkbox_value(self.check_cats[x])]
 
     def get_stat_selargs(self):
         "check conditions for filtering on status"
-        return [self.parent.parent.stats[x][-1]
-                for x in range(len(self.parent.parent.stats.keys()))
+        # breakpoint()
+        i = 0 if self.parent.use_tracdb else -1
+        return [self.parent.book.stats[x][i]
+                for x in range(len(self.parent.book.stats.keys()))
                 if self.gui.get_checkbox_value(self.check_stats[x])]
 
     def get_search_selargs(self):

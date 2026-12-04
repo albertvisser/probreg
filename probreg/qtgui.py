@@ -426,7 +426,10 @@ class PageGui(qtw.QFrame):
 
     def enable_widget(self, widget, state):
         "make a field accessible or not"
-        widget.setEnabled(state)
+        if isinstance(widget, qtw.QTextEdit):
+            widget.setReadOnly(not state)
+        else:
+            widget.setEnabled(state)
 
     def move_cursor_to_end(self, textfield):
         "position the cursor at the end of the text"

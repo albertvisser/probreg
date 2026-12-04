@@ -17,14 +17,17 @@ import datetime
 import probreg.dml_django as dmls
 import probreg.dml_xml as dmlx
 import probreg.dml_mongo as dmlm
-ROOT = pathlib.Path("/home/albert/projects/actiereg/actiereg")
-DataType = enum.Enum('DataType', 'XML SQL MNG')
+import probreg.dml_trac as dmlt
+# ROOT = pathlib.Path("/home/albert/projects/actiereg/actiereg")
+DataType = enum.Enum('DataType', 'XML SQL MNG TRC')
 get_acties = {DataType.XML: dmlx.get_acties, DataType.SQL: dmls.get_acties,
-              DataType.MNG: dmlm.get_acties}
-Actie = {DataType.XML: dmlx.Actie, DataType.SQL: dmls.Actie, DataType.MNG: dmlm.Actie}
-Settings = {DataType.XML: dmlx.Settings, DataType.SQL: dmls.Settings, DataType.MNG: dmlm.Settings}
+              DataType.MNG: dmlm.get_acties, DataType.TRC: dmlt.get_acties}
+Actie = {DataType.XML: dmlx.Actie, DataType.SQL: dmls.Actie, DataType.MNG: dmlm.Actie,
+         DataType.TRC: dmlt.Actie}
+Settings = {DataType.XML: dmlx.Settings, DataType.SQL: dmls.Settings, DataType.MNG: dmlm.Settings,
+            DataType.TRC: dmlt.Settings}
 DataError = {DataType.XML: dmlx.DataError, DataType.SQL: dmls.DataError,
-             DataType.MNG: dmlm.DataError}
+             DataType.MNG: dmlm.DataError, DataType.TRC: dmlt.DataError}
 Order = enum.Enum('Order', 'A D')
 logfile = pathlib.Path('/tmp') / 'logs' / 'probreg.log'
 logfile.parent.mkdir(exist_ok=True)
