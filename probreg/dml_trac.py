@@ -118,13 +118,6 @@ def get_acties(naam, select=None, arch="", user=None):
         args.append(f"%{item}%")
     if select:
         raise DataError("Foutief selectie-argument opgegeven")
-    # if arch == "":
-    #     sel.append("arch = 0")
-    # elif arch == "arch":
-    #     sel.append("arch = 1")
-    # elif arch != "alles":
-    #     raise DataError("Foutieve waarde voor archief opgegeven "
-    #                     "(moet niks, 'arch'  of 'alles' zijn)")
     con = sql.connect(DBLOC)
     cmd = "select id, time, type, status, changetime, component, summary from ticket"
     if sel:
@@ -139,7 +132,6 @@ def get_acties(naam, select=None, arch="", user=None):
                     dt.datetime.fromtimestamp(item[4] / 1000000).strftime('%d-%m-%Y %H:%M:%S'),
                     item[5], item[6], '', '']
         result.append(new_item)
-    # return data
     return result
 
 
@@ -161,153 +153,7 @@ class Settings:
         self.imagecount = 0   # compatibility with dml_xml.py
         self.startitem = ''   # compatibility with dml_xml.py
         self.meld = ''
-        # if fnaam == "":
-        #     self.meld = "Standaard waarden opgehaald"
-        #     return
         self.naam = fnaam
-        # self.read()
-
-    # hopelijk heb ik de rest niet nodig
-    # def read(self):
-    #     "settings lezen"
-    #     with closing(sql.connect(DBLOC)) as con:
-    #         meld = self._read(con)
-    #         self.exists = meld == ''
-
-    # def _read(self, con):
-    #     "get settings from database"
-    #     con.row_factory = sql.Row
-    #     try:
-    #         data = getsql(con,
-    #                       'select * from {0}_page order by "order"'.format(self.naam))
-    #     except DataError as err:
-    #         self.meld = "{} bestaat niet ({})".format(self.naam, err)
-    #         return
-    #     self.kop = {}
-    #     for row in data:
-    #         self.kop[str(row["order"])] = (row["title"], row["link"])
-
-    #     try:
-    #         data = getsql(con, "select * from {0}_status".format(self.naam))
-    #     except DataError as err:
-    #         self.meld = "Er is iets misgegaan ({})".format(err)
-    #         return
-    #     self.stat = {}
-    #     for row in data:
-    #         self.stat[str(row["value"])] = (row["title"], row["order"], row["id"])
-
-    #     try:
-    #         data = getsql(con, "select * from {0}_soort".format(self.naam))
-    #     except DataError as err:
-    #         self.meld = "Er is iets misgegaan ({})".format(err)
-    #         return
-    #     self.cat = {}
-    #     for row in data:
-    #         self.cat[row["value"]] = (row["title"], row["order"], row["id"])
-
-    # def write(self, srt):
-    #     "settings terugschrijven"
-    #     with closing(sql.connect(DBLOC)) as con:
-    #         if self.exists:
-    #             rtn = self._write_existing(con, srt)
-    #         else:
-    #             rtn = self._write_new(con, srt)
-    #         if rtn:
-    #             con.rollback()
-    #             raise DataError(rtn)
-    #         else:
-    #             con.commit()
-
-    # def _write_existing(self, con, srt):
-    #     "modify existing settings in datadase"
-    #     con.row_factory = sql.Row
-    #     if srt == 'kop':
-    #         _pages = getsql(con,
-    #                         'select * from {0}_page order by "order"'.format(self.naam))
-    #         rtn = 0
-    #         for item in _pages:
-    #             idx = str(item["order"])
-    #             if self.kop[idx] != (item["title"], item["link"]):
-    #                 rtn = doesql(con, "update {}_page set title = ?,"
-    #                              ' link = ? where "order" = ?'.format(self.naam),
-    #                              (self.kop[idx], item['link'], idx))
-    #                 if rtn:
-    #                     break
-    #     elif srt == 'stat':
-    #         rtn = doesql(con, 'delete from {0}_status'.format(self.naam), None)
-    #         if not rtn:
-    #             complete_ids(self.stat)
-    #             for key, value in self.stat.items():
-    #                 rtn = doesql(con, 'insert into {0}_status (id, value, '
-    #                              'title, "order") values (?, ?, ?, ?)'.format(self.naam),
-    #                              (value[2], key, value[0], value[1]))
-    #                 if rtn:
-    #                     break
-    #     elif srt == 'cat':
-    #         rtn = doesql(con, "delete from {0}_soort".format(self.naam), None)
-    #         if not rtn:
-    #             complete_ids(self.cat)
-    #             for key, value in self.cat.items():
-    #                 rtn = doesql(con, 'insert into {0}_soort (id, value, '
-    #                              'title, "order") values (?, ?, ?, ?)'.format(self.naam),
-    #                              (value[2], key, value[0], value[1]))
-    #                 if rtn:
-    #                     break
-    #     return rtn
-
-    # def _write_new(self, con, srt):
-    #     "initialize new settings in database"
-    #     if srt == 'kop':
-    #         for order, item in self.kop:
-    #             rtn = doesql(con, "insert into {0}_page values"
-    #                          ' (?,?,?,?)'.format(self.naam),
-    #                          (order + 1, item[0], item[1], order))
-    #             if rtn:
-    #                 break
-    #     return rtn
-
-    # def get_statusid(self, waarde):
-    #     "geef id bij statuscode of -tekst"
-    #     for code, value in self.stat.items():
-    #         text, sortkey, row_id = value
-    #         ## if int(waarde) == key or str(waarde) == key or waarde == value[0]:
-    #         if waarde == code or waarde == text:
-    #             return row_id
-    #     raise DataError("geen status bij code of omschrijving '{}' gevonden".format(
-    #         waarde))
-
-    # def get_soortid(self, waarde):
-    #     "geef id bij soortcode of -tekst"
-    #     for code, value in self.cat.items():
-    #         text, sortkey, row_id = value
-    #         if waarde == code or waarde == text:
-    #             return row_id
-    #     raise DataError("geen soort bij code of omschrijving '{}' gevonden".format(
-    #         waarde))
-
-    # def get_statustext(self, waarde):
-    #     "geef tekst bij statuscode of -id"
-    #     try:
-    #         return self.stat[waarde][0]
-    #     except KeyError:
-    #         pass
-    #     for text, sortkey, row_id in self.stat.values():
-    #         if waarde == sortkey or waarde == row_id:
-    #             return text
-    #     raise DataError("Geen omschrijving gevonden bij statuscode of -id '{}'".format(
-    #         waarde))
-
-    # def get_soorttext(self, waarde):
-    #     "geef tekst bij soortcode of -id"
-    #     try:
-    #         return self.cat[waarde][0]
-    #     except KeyError:
-    #         pass
-    #     for text, sortkey, row_id in self.cat.values():
-    #         if waarde == sortkey or waarde == row_id:
-    #             return text
-    #     raise DataError("Geen omschrijving gevonden bij soortcode of -id '{}'".format(
-    #         waarde))
 
 
 class Actie:
@@ -316,8 +162,6 @@ class Actie:
         # user is alleen voor API compatibilty
         self.meld = ''
         self.naam = naam
-        ## if naam == 'Demo':
-            ## naam = '_basic'
         self.settings = Settings(naam)
         self.id = id_
         self.over = self.titel = self.gewijzigd = ''
@@ -332,13 +176,10 @@ class Actie:
         else:
             self.read()
 
-    # def nieuw(self):
-    #     "nieuwe actie initialiseren"
-
     def read(self):
         "gegevens lezen van een bepaalde actie"
         data = getsql(self.con, "select id, type, time, changetime, status, resolution,"
-                      " summary, description from ticket where id = ?", (self.id,))
+                      " summary, description, component from ticket where id = ?", (self.id,))
         if len(data) == 0:
             self.exists = False
             return
@@ -347,7 +188,7 @@ class Actie:
             self.soort = item[1]
             self.datum = dt.datetime.fromtimestamp(item[2] / 1000000).strftime('%d-%m-%Y %H:%M:%S')
             self.updated = dt.datetime.fromtimestamp(item[3] / 1000000).strftime('%d-%m-%Y %H:%M:%S')
-            self.status, self.result, self.titel, self.melding = item[4:]
+            self.status, self.result, self.titel, self.melding, self.over = item[4:]
         data = getsql(self.con, "select time, field, oldvalue, newvalue from ticket_change"
                       " where ticket = ?", (self.id,))
         self.events = []
@@ -380,43 +221,5 @@ class Actie:
                 self.events.append((date, text))
         self.exists = True
 
-    # def get_statustext(self):
-    #     "geef tekst bij statuscode"
-    #     return self.status
-
-    # def get_soorttext(self):
-    #     "geef tekst bij soortcode"
-    #     return self.soort
-
-    # def set_status(self, waarde):
-    #     "stel status in (code of tekst) met controle a.h.v. project settings"
-    #     raise DataError('Illegal operation: set status')
-
-    # def set_soort(self, waarde):
-    #     "stel soort in (code of tekst) met controle a.h.v. project settings"
-    #     raise DataError('Illegal operation: set type')
-
-    # def set_arch(self, waarde):
-    #     "stel archiefstatus in - garandeert dat dat een boolean waarde wordt"
-    #     raise DataError('Illegal operation: set archive')
-
-    # def write(self):
-    #     "actiegegevens (terug)schrijven"
-    #     raise DataError('Illegal operation: update action')
-
     def cleanup(self):                           # compatibility with dml_xml.py
         "images opruimen"
-
-    # def list(self):
-    #     "actiegegevens uitlijsten"
-    #     datum = format_date(self.datum)
-    #     result = [f"{self.status} {self.soort} {self.id} gemeld op {datum}"]
-    #     result.append(f"Titel: {self.titel}")
-    #     result.append(f"Melding: {self.melding}")
-    #     result.append("Verslag:")
-    #     for date, text in self.events:
-    #         result.append("\t {} - {}".format(date, text))
-    #     if self.result:
-    #         result.append(f"Actie is afgehandeld als {self.result}")
-    #     # for now
-    #     return result

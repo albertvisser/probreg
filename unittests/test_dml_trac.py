@@ -62,7 +62,6 @@ def test_get_acties(monkeypatch, capsys):
     monkeypatch.setattr(testee, 'getsql', mock_get)
     origdatetime = testee.dt.datetime
     monkeypatch.setattr(testee.dt, 'datetime', MockDateTime)
-    # 65-141
     assert testee.get_acties('naam') == []
     assert capsys.readouterr().out == (
             f"called sqlite.connect with args ('{testee.DBLOC}',)\n"
@@ -97,7 +96,6 @@ def test_get_acties(monkeypatch, capsys):
         assert testee.get_acties('naam', {'id': 'xxx'}) == []
     assert str(e.value) == 'Foutieve combinatie van selectie-argumenten opgegeven'
     assert capsys.readouterr().out == ""
-    # 91-100, 103-112, 115-116, 118, 134-139
     assert testee.get_acties('naam', {'soort': ['xxx']}) == []
     assert capsys.readouterr().out == (
             f"called sqlite.connect with args ('{testee.DBLOC}',)\n"
@@ -110,7 +108,6 @@ def test_get_acties(monkeypatch, capsys):
             "called getsql with args"
             " ('connection', 'select id, time, type, status, changetime, component, summary"
             " from ticket where type in (?,?)', ['xxx', 'yyy'])\n")
-    # 103-112, 115-116, 118, 134-139
     assert testee.get_acties('naam', {'status': ['xxx']}) == []
     assert capsys.readouterr().out == (
             f"called sqlite.connect with args ('{testee.DBLOC}',)\n"
@@ -123,18 +120,15 @@ def test_get_acties(monkeypatch, capsys):
             "called getsql with args"
             " ('connection', 'select id, time, type, status, changetime, component, summary"
             " from ticket where status in (?,?)', ['xxx', 'yyy'])\n")
-    # 115-116, 118, 134-139
     assert testee.get_acties('naam', {'titel': 'xxx'}) == []
     assert capsys.readouterr().out == (
             f"called sqlite.connect with args ('{testee.DBLOC}',)\n"
             "called getsql with args"
             " ('connection', 'select id, time, type, status, changetime, component, summary"
             " from ticket where summary like ?', ['%xxx%'])\n")
-    # 118, 134-139
     with pytest.raises(testee.DataError) as e:
         assert testee.get_acties('naam', {'qqq': 'xxx'}) == []
     assert str(e.value) == 'Foutief selectie-argument opgegeven'
-    # 134-139
     monkeypatch.setattr(testee, 'getsql', mock_get_2)
     sel = {'idlt': 'yyy', 'soort': ['zzz'], 'status': ['qqq'], 'titel': 'xxx'}
     assert testee.get_acties('naam', sel) == [
@@ -148,6 +142,7 @@ def test_get_acties(monkeypatch, capsys):
             " ['yyy', 'zzz', 'qqq', '%xxx%'])\n"
             "called datetime.datetime.fromtimestamp with arg 1.0\n"
             "called datetime.datetime.fromtimestamp with arg 2.0\n")
+
 
 class TestSettings:
     """unittests for dml_trac.Settings
@@ -184,70 +179,6 @@ class TestSettings:
         assert testobj.imagecount == 0
         assert testobj.startitem == ''
         assert testobj.naam == 'xxx'
-
-    # def _test_read(self, monkeypatch, capsys):
-    #     """unittest for Settings.read
-    #     """
-    #     testobj = self.setup_testobj(monkeypatch, capsys)
-    #     assert testobj.read() == "expected_result"
-    #     assert capsys.readouterr().out == ("")
-
-    # def _test__read(self, monkeypatch, capsys):
-    #     """unittest for Settings._read
-    #     """
-    #     testobj = self.setup_testobj(monkeypatch, capsys)
-    #     assert testobj._read(con) == "expected_result"
-    #     assert capsys.readouterr().out == ("")
-
-    # def _test_write(self, monkeypatch, capsys):
-    #     """unittest for Settings.write
-    #     """
-    #     testobj = self.setup_testobj(monkeypatch, capsys)
-    #     assert testobj.write(srt) == "expected_result"
-    #     assert capsys.readouterr().out == ("")
-
-    # def _test__write_existing(self, monkeypatch, capsys):
-    #     """unittest for Settings._write_existing
-    #     """
-    #     testobj = self.setup_testobj(monkeypatch, capsys)
-    #     assert testobj._write_existing(con, srt) == "expected_result"
-    #     assert capsys.readouterr().out == ("")
-
-    # def _test__write_new(self, monkeypatch, capsys):
-    #     """unittest for Settings._write_new
-    #     """
-    #     testobj = self.setup_testobj(monkeypatch, capsys)
-    #     assert testobj._write_new(con, srt) == "expected_result"
-    #     assert capsys.readouterr().out == ("")
-
-    # def _test_get_statusid(self, monkeypatch, capsys):
-    #     """unittest for Settings.get_statusid
-    #     """
-    #     testobj = self.setup_testobj(monkeypatch, capsys)
-    #     assert testobj.get_statusid(waarde) == "expected_result"
-    #     assert capsys.readouterr().out == ("")
-
-    # def _test_get_soortid(self, monkeypatch, capsys):
-    #     """unittest for Settings.get_soortid
-    #     """
-    #     testobj = self.setup_testobj(monkeypatch, capsys)
-    #     assert testobj.get_soortid(waarde) == "expected_result"
-    #     assert capsys.readouterr().out == ("")
-
-    # def _test_get_statustext(self, monkeypatch, capsys):
-    #     """unittest for Settings.get_statustext
-    #     """
-    #     testobj = self.setup_testobj(monkeypatch, capsys)
-    #     assert testobj.get_statustext(waarde) == "expected_result"
-    #     assert capsys.readouterr().out == ("")
-
-    # def _test_get_soorttext(self, monkeypatch, capsys):
-    #     """unittest for Settings.get_soorttext
-    #     """
-    #     testobj = self.setup_testobj(monkeypatch, capsys)
-    #     assert testobj.get_soorttext(waarde) == "expected_result"
-    #     assert capsys.readouterr().out == ("")
-
 
 
 class TestActie:
@@ -344,7 +275,7 @@ class TestActie:
             print("called getsql with args", args)
             if 'from ticket_change' in args[1]:
                 return []
-            return [(1, 'xxx', 1000000, 2000000, 'yyy', 'zzz', 'qqq', 'rrr')]
+            return [(1, 'xxx', 1000000, 2000000, 'yyy', 'zzz', 'qqq', 'rrr', 'sss')]
         def mock_get_3(*args):
             print("called getsql with args", args)
             if 'from ticket_change' in args[1]:
@@ -364,7 +295,7 @@ class TestActie:
                         (14000000, 'summary', 'old', 'new'),
                         (15000000, 'comment', 'old', 'new'),
                         (16000000, 'resolution', 'old', 'new')]
-            return [(1, 'xxx', 1000000, 2000000, 'yyy', 'zzz', 'qqq', 'rrr')]
+            return [(1, 'xxx', 1000000, 2000000, 'yyy', 'zzz', 'qqq', 'rrr', 'sss')]
         class MockDateTime:
             def fromtimestamp(arg):
                 print(f"called datetime.datetime.fromtimestamp with arg {arg}")
@@ -380,7 +311,7 @@ class TestActie:
         assert capsys.readouterr().out == (
                 "called getsql with args"
                 " ('connection', 'select id, type, time, changetime, status, resolution,"
-                " summary, description from ticket where id = ?', ('id',))\n")
+                " summary, description, component from ticket where id = ?', ('id',))\n")
         monkeypatch.setattr(testee, 'getsql', mock_get_2)
         testobj.read()
         assert testobj.exists
@@ -392,11 +323,12 @@ class TestActie:
         assert testobj.result == 'zzz'
         assert testobj.titel == 'qqq'
         assert testobj.melding == 'rrr'
+        assert testobj.over == 'sss'
         assert testobj.events == []
         assert capsys.readouterr().out == (
                 "called getsql with args"
                 " ('connection', 'select id, type, time, changetime, status, resolution,"
-                " summary, description from ticket where id = ?', ('id',))\n"
+                " summary, description, component from ticket where id = ?', ('id',))\n"
                 "called datetime.datetime.fromtimestamp with arg 1.0\n"
                 "called datetime.datetime.fromtimestamp with arg 2.0\n"
                 "called getsql with args"
@@ -414,6 +346,7 @@ class TestActie:
         assert testobj.result == 'zzz'
         assert testobj.titel == 'qqq'
         assert testobj.melding == 'rrr'
+        assert testobj.over == 'sss'
         assert testobj.events == [
                 ('02-01-0001 00:00:00', 'component (project) ingesteld op "new"'),
                 ('03-01-0001 00:00:00', 'description opgegeven'),
@@ -433,7 +366,7 @@ class TestActie:
         assert capsys.readouterr().out == (
                 "called getsql with args"
                 " ('connection', 'select id, type, time, changetime, status, resolution,"
-                " summary, description from ticket where id = ?', ('id',))\n"
+                " summary, description, component from ticket where id = ?', ('id',))\n"
                 "called datetime.datetime.fromtimestamp with arg 1.0\n"
                 "called datetime.datetime.fromtimestamp with arg 2.0\n"
                 "called getsql with args"
@@ -460,6 +393,3 @@ class TestActie:
         """unittest for Actie.cleanup
         """
         # not implemented
-        # testobj = self.setup_testobj(monkeypatch, capsys)
-        # assert testobj.cleanup() == "expected_result"
-        # assert capsys.readouterr().out == ("")
