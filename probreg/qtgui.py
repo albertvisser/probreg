@@ -55,6 +55,14 @@ def get_choice_item(win, caption, choices, current=0):
     return ''
 
 
+def get_text_item(win, caption, default=''):
+    "allow the use to enter some text"
+    text, ok = qtw.QInputDialog.getText(win, shared.app_title, caption, text=default)
+    if ok:
+        return text
+    return ''
+
+
 def ask_question(win, message):
     "ask the user a question with an option to cancel the process"
     retval = qtw.QMessageBox.question(win, shared.app_title, message,

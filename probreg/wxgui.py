@@ -57,6 +57,16 @@ def get_choice_item(win, caption, choices, current=0):
     return text
 
 
+def get_text_item(win, caption, default=''):
+    "allow the user to enter some text and return it"
+    text = ''
+    with wx.TextEntryDialog(win, shared.app_title, caption, default) as dlg:
+        ok = dlg.ShowModal()
+        if ok == wx.ID_OK:
+            text = dlg.GetValue()
+    return text
+
+
 def ask_question(win, message):
     "ask the user a question with an option to cancel the process"
     with wx.MessageDialog(win, message, shared.app_title, wx.YES_NO | wx.ICON_QUESTION) as dlg:
@@ -156,14 +166,11 @@ class MainGui(wx.Frame):
             elif len(menuitem) == len(['title', 'items']):
                 title, items = menuitem
                 sub = wx.Menu()
-                if title == '&Data':
-                    subid = wx.NewId()
-                    self.settingsmenu = (menu, subid)
-                # else:
-                #     subid = -1
                 for subitem in items:
                     add_to_menu(sub, subitem)
-                menu.AppendSubMenu(sub, title)
+                submenu = menu.AppendSubMenu(sub, title)
+                if title == '&Data':
+                    self.settingsmenu = (menu, submenu.GetId())
         menu_bar = wx.MenuBar()
         for title, items in self.master.get_menu_data():
             menu = wx.Menu()
@@ -875,7 +882,7 @@ class Page0Gui(PageGui, listmix.ColumnSorterMixin):
 
     def on_doubleclick(self, event):
         "callback voor dubbelklikken op item"
-        self.master.goto_actie()
+        self.master.goto_page(1)   # goto_actie()
         # event.Skip()
 
     def clear_list(self, p0list):
@@ -931,9 +938,12 @@ class Page0Gui(PageGui, listmix.ColumnSorterMixin):
 
     def get_item_by_id(self, p0list, item_id):
         "select the item with the id requested"
-        for i in range(p0list.GetItemCount()):
-            if p0list.GetItemText(i, 0) == item_id:
-                return i  # p0list.GetItem(i)
+        # for i in range(p0list.GetItemCount()):
+        #     if p0list.GetItemText(i, 0) == item_id:
+        #         return i  # p0list.GetItem(i)
+        i = p0list.FindItem(0, item_id)
+        if i != wx.NOT_FOUND:
+            return i
         return None
 
     # def has_selection(self):
@@ -942,8 +952,7 @@ class Page0Gui(PageGui, listmix.ColumnSorterMixin):
 
     def set_selection(self, p0list):
         "set selected item if any"
-        # if self.parent.current_item != -1:   # of komt hier kennelijk toch een item binnen?
-        if self.parent.current_item:
+        if self.parent.current_item != -1:   # dit is een index en kan dus ook 0 zijn
             p0list.Select(self.parent.current_item)
 
     def get_selection(self, p0list):
@@ -962,7 +971,9 @@ class Page0Gui(PageGui, listmix.ColumnSorterMixin):
     def get_selected_action(self, p0list):
         "return the key of the selected action"
         data = str(p0list.GetItemData(p0list.GetFirstSelected()))
-        return '-'.join((data[:4], data[4:]))
+        if len(data) < 8:
+            return f'{data:>4}'
+        return f'{data[:4]}-{data[4:]}'
 
     def get_list_row(self, p0list):
         "return the event list's selected row index"
@@ -1158,6 +1169,8 @@ class Page6Gui(PageGui):
         # plist.Bind(wx.EVT_LIST_ITEM_DESELECTED, self.on_deselect_item)
         self.Bind(wx.EVT_LIST_ITEM_SELECTED, self.on_select_item, plist)
         self.Bind(wx.EVT_LIST_ITEM_DESELECTED, self.on_deselect_item, plist)
+        # # toegevoegd tbv symmetrie tussen deze en de lijst in Page0:
+        # plist.Bind(wx.EVT_LEFT_DCLICK, self.on_select_item)
         plist.InsertColumn(0, 'Momenten')
         self.accel_data += [('goto-prev', self.master.goto_prev, 'Shift+Ctrl+Up'),
                             ('goto-next', self.master.goto_next, 'Shift+Ctrl+Down')]

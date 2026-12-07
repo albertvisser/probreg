@@ -972,10 +972,6 @@ class Page:
         if self.book.current_tab > 0:
             self.appbase.enable_all_other_tabs(not state)
 
-    def goto_actie(self):
-        "naar startpagina actie gaan"
-        self.goto_page(1)
-
     def goto_next(self, *args):
         "naar de volgende pagina gaan"
         next = self.book.current_tab + 1
@@ -1086,10 +1082,10 @@ class Page0(Page):
         if self.book.rereadlist:
             msg = self.populate_list()
             self.book.rereadlist = False
+            start = None
             if self.appbase.startitem:
-                self.book.current_item = self.gui.get_item_by_id(self.p0list, self.appbase.startitem)
-            else:
-                self.book.current_item = self.gui.get_first_item(self.p0list)
+                start = self.gui.get_item_by_id(self.p0list, self.appbase.startitem)
+            self.book.current_item = start or self.gui.get_first_item(self.p0list)
         self.appbase.enable_all_book_tabs(False)
         self.enable_buttons()
         if self.p0list.has_selection:
@@ -1181,15 +1177,30 @@ class Page0(Page):
         self.book.current_item = item_n
         self.gui.set_selection(self.p0list)
         if not self.book.newitem:
-            selindx = self.gui.get_selected_action(self.p0list)
-            self.readp(selindx)
+            selid = self.gui.get_selected_action(self.p0list)
+            self.readp(selid)
         hlp = "&Herleef" if self.book.pagedata.arch else "&Archiveer"
         self.gui.set_button_text(self.buttons[3], hlp)
+
+    def goto_actie(self, *args):
+        "naar startpagina actie gaan"
+        current_id = self.book.pagedata.id
+        new_id = gui.get_text_item(self.gui, 'Ge naar actie nummer:', current_id)
+        if not new_id:
+            return
+        if new_id != current_id:
+            # item = self.gui.get_item_by_id(self.p0list, f'{new_id:>4}')
+            # if not item:
+            #     gui.show_message(self.gui, 'Opgegeven actie niet gevonden')
+            #     return
+            # self.change_selected(item)
+            self.readp(new_id)
+        self.goto_page(1)
 
     def activate_item(self):
         """callback voor activeren van item, door doubleclick of enter
         """
-        self.goto_actie()
+        self.goto_page(1)  # goto_actie()
 
     def select_items(self, event=None):
         """tonen van de selectie dialoog

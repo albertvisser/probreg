@@ -3266,18 +3266,6 @@ class TestPage:
                 "called PageGui.enable_widget with args ('cancel', False)\n"
                 'called MainWindow.enable_all_other_tabs() with arg `True`\n')
 
-    def test_goto_actie(self, monkeypatch, capsys):
-        """unittest for Page.goto_actie
-        """
-        def mock_goto_page(self, value=False):
-            """stub
-            """
-            print(f'called Page.goto_page({value})')
-        monkeypatch.setattr(testee.Page, 'goto_page', mock_goto_page)
-        testobj = self.setup_testobj(monkeypatch, capsys)
-        testobj.goto_actie()
-        assert capsys.readouterr().out == ('called Page.goto_page(1)\n')
-
     def test_goto_next(self, monkeypatch, capsys):
         """unittest for Page.goto_next
         """
@@ -3841,17 +3829,49 @@ class TestPage0:
                 'called Page0.readp(`1`)\n'
                 "called PageGui.set_button_text with args ('arch', '&Herleef')\n")
 
+    def test_goto_actie(self, monkeypatch, capsys):
+        """unittest for Page0.goto_actie
+        """
+        def mock_get(*args):
+            print('called gui.get_text_item with args', args)
+            return ''
+        def mock_get_2(*args):
+            print('called gui.get_text_item with args', args)
+            return 'xxx'
+        def mock_goto_page(self, value):
+            print(f'called Page0.goto_page with arg {value}')
+        def mock_readp(self, arg):
+            print(f'called Page0.readp with arg {arg}')
+        monkeypatch.setattr(testee.gui, 'get_text_item', mock_get)
+        monkeypatch.setattr(testee.Page0, 'goto_page', mock_goto_page)
+        monkeypatch.setattr(testee.Page0, 'readp', mock_readp)
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        testobj.gui = 'Page0Gui'
+        testobj.book = types.SimpleNamespace(pagedata=types.SimpleNamespace(id='xxx'))
+        testobj.goto_actie()
+        assert capsys.readouterr().out == (f"called gui.get_text_item with args"
+                                           " ('Page0Gui', 'Ge naar actie nummer:', 'xxx')\n")
+        monkeypatch.setattr(testee.gui, 'get_text_item', mock_get_2)
+        testobj.goto_actie()
+        assert capsys.readouterr().out == (f"called gui.get_text_item with args"
+                                           " ('Page0Gui', 'Ge naar actie nummer:', 'xxx')\n"
+                                           'called Page0.goto_page with arg 1\n')
+        testobj.book.pagedata.id='yyy'
+        testobj.goto_actie()
+        assert capsys.readouterr().out == (f"called gui.get_text_item with args"
+                                           " ('Page0Gui', 'Ge naar actie nummer:', 'yyy')\n"
+                                           'called Page0.readp with arg xxx\n'
+                                           'called Page0.goto_page with arg 1\n')
+
     def test_activate_item(self, monkeypatch, capsys):
         """unittest for Page0.activate_item
         """
-        def mock_goto_actie(self):
-            """stub
-            """
-            print('called Page0.goto_actie()')
-        monkeypatch.setattr(testee.Page0, 'goto_actie', mock_goto_actie)
+        def mock_goto_page(self, value):
+            print(f'called Page0.goto_page with arg {value}')
+        monkeypatch.setattr(testee.Page0, 'goto_page', mock_goto_page)
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.activate_item()
-        assert capsys.readouterr().out == 'called Page0.goto_actie()\n'
+        assert capsys.readouterr().out == 'called Page0.goto_page with arg 1\n'
 
     def test_select_items(self, monkeypatch, capsys):
         """unittest for Page0.select_items

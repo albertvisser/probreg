@@ -179,6 +179,24 @@ def test_get_choice_item(monkeypatch, capsys):
             " {'current': 1, 'editable': False}\n")
 
 
+def test_get_text_item(monkeypatch, capsys):
+    """unittest for gui_qt.get_text_item
+    """
+    def mock_get(*args, **kwargs):
+        print('called InputDialog.getText with args', args, kwargs)
+        return 'aaa', True
+    monkeypatch.setattr(testee.qtw, 'QInputDialog', mockqtw.MockInputDialog)
+    win = MockGui()
+    assert capsys.readouterr().out == "called Gui.__init__ with args ()\n"
+    assert testee.get_text_item(win, 'caption') == ""
+    assert capsys.readouterr().out == (
+            f"called InputDialog.getText with args {win} ('xxx', 'caption') {{'text': ''}}\n")
+    monkeypatch.setattr(mockqtw.MockInputDialog, 'getText', mock_get)
+    assert testee.get_text_item(win, 'caption', 'xxx') == "aaa"
+    assert capsys.readouterr().out == (
+            f"called InputDialog.getText with args ({win}, 'xxx', 'caption') {{'text': 'xxx'}}\n")
+
+
 def test_ask_question(monkeypatch, capsys):
     """unittest for gui_qt.ask_cancel_question
     """

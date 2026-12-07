@@ -99,6 +99,25 @@ def test_get_choice_item(monkeypatch, capsys):
             "called ChoiceDialog.GetStringSelection\n")
 
 
+def test_get_text_item(monkeypatch, capsys):
+    """unittest for gui_wx.get_text_item
+    """
+    def mock_show(self):
+        print('called TextDialog.ShowModal')
+        return testee.wx.ID_OK
+    monkeypatch.setattr(testee.wx, 'TextEntryDialog', mockwx.MockTextDialog)
+    assert testee.get_text_item('win', 'caption') == ''
+    assert capsys.readouterr().out == (
+            "called TextDialog.__init__ with args win ('Actiereg', 'caption', '') {}\n"
+            "called TextDialog.ShowModal\n")
+    monkeypatch.setattr(mockwx.MockTextDialog, 'ShowModal', mock_show)
+    assert testee.get_text_item('win', 'caption', 'xxx') == ''
+    assert capsys.readouterr().out == (
+            "called TextDialog.__init__ with args win ('Actiereg', 'caption', 'xxx') {}\n"
+            "called TextDialog.ShowModal\n"
+            "called TextDialog.GetValue\n")
+
+
 def test_ask_question(monkeypatch, capsys):
     """unittest for wxgui.ask_question
     """
@@ -325,6 +344,9 @@ class TestMainGui:
     def test_create_menu(self, monkeypatch, capsys):
         """unittest for MainGui.create_menu
         """
+        def mock_append(self, *args):
+            print('called menu.AppendSubMenu with args', args)
+            return settingsmenu
         def mock_get():
             print("called MainWindow.get_menu_data")
             return []
@@ -341,15 +363,15 @@ class TestMainGui:
         #     print('called MainWindow.get_menu_data')
         #     return [('&View', [('xx', 'callback1', '', ''),
         #                        ('yy', 'callback2', '', '')])]
-        def mock_newid():
-            return 'new ID'
         monkeypatch.setattr(testee.wx, 'MenuBar', mockwx.MockMenuBar)
+        monkeypatch.setattr(mockwx.MockMenu, 'AppendSubMenu', mock_append)
         monkeypatch.setattr(testee.wx, 'Menu', mockwx.MockMenu)
-        monkeypatch.setattr(testee.wx, 'NewId', mock_newid)
         monkeypatch.setattr(testee.wx.Frame, 'SetMenuBar', mockwx.MockFrame.SetMenuBar)
         monkeypatch.setattr(testee.wx.Frame, 'Bind', mockwx.MockFrame.Bind)
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.master = types.SimpleNamespace(get_menu_data=mock_get)
+        settingsmenu = mockwx.MockMenu()
+        assert capsys.readouterr().out == "called Menu.__init__ with args ()\n"
         testobj.create_menu()
         assert capsys.readouterr().out == ("called MenuBar.__init__ with args ()\n"
                                            "called MainWindow.get_menu_data\n"
@@ -358,7 +380,8 @@ class TestMainGui:
         testobj.master = types.SimpleNamespace(get_menu_data=mock_get_2)
         testobj.create_menu()
         assert isinstance(testobj.settingsmenu[0], testee.wx.Menu)
-        assert testobj.settingsmenu[1] == 'new ID'
+        # assert testobj.settingsmenu[1] == 'new ID'
+        assert testobj.settingsmenu[1] == 'menuid'
         assert capsys.readouterr().out == (
                 "called MenuBar.__init__ with args ()\n"
                 "called MainWindow.get_menu_data\n"
@@ -373,6 +396,7 @@ class TestMainGui:
                 f"called MainGui.Bind with args ({testee.wx.EVT_MENU}, 'callback3') {{}}\n"
                 "called Menu.__init__ with args ()\n"
                 "called menu.AppendSubMenu with args (A Menu, '&Data')\n"
+                "called menu.GetId\n"
                 "called menu.AppendSubMenu with args (A Menu, 'sub menu')\n"
                 "called menubar.Append with args (A Menu, 'top menu')\n"
                 "called MainGui.SetMenuBar with args (A MenuBar,)\n")
@@ -2095,12 +2119,12 @@ class TestPage0Gui:
     def test_on_doubleclick(self, monkeypatch, capsys):
         """unittest for Page0Gui.on_doubleclick(
         """
-        def mock_goto():
-            print('called Page0.goto_actie')
+        def mock_goto(arg):
+            print(f'called Page0.goto_page with arg {arg}')
         testobj = self.setup_testobj(monkeypatch, capsys)
-        testobj.master = types.SimpleNamespace(goto_actie=mock_goto)
+        testobj.master = types.SimpleNamespace(goto_page=mock_goto)
         testobj.on_doubleclick('event')
-        assert capsys.readouterr().out == "called Page0.goto_actie\n"
+        assert capsys.readouterr().out == "called Page0.goto_page with arg 1\n"
 
     def test_clear_list(self, monkeypatch, capsys):
         """unittest for Page0Gui.clear_list
@@ -2195,20 +2219,27 @@ class TestPage0Gui:
         def mock_get(*args):
             print('called ListCtrl.GetItemText with args', args)
             return args[0]
+        def mock_find(self, *args):
+            print('called ListCtrl.FindItem with args', args)
+            return testee.wx.NOT_FOUND
         p0list = mockwx.MockListCtrl()
         assert capsys.readouterr().out == "called ListCtrl.__init__ with args () {}\n"
         testobj = self.setup_testobj(monkeypatch, capsys)
-        assert testobj.get_item_by_id(p0list, 0) == 0
-        assert capsys.readouterr().out == ("called ListCtrl.GetItemCount\n"
-                                           "called ListCtrl.GetItemText with args (0, 0)\n")
-        assert testobj.get_item_by_id(p0list, 1) == 1
-        assert capsys.readouterr().out == ("called ListCtrl.GetItemCount\n"
-                                           "called ListCtrl.GetItemText with args (0, 0)\n"
-                                           "called ListCtrl.GetItemText with args (1, 0)\n")
+        assert testobj.get_item_by_id(p0list, 0) == '0'
+        assert capsys.readouterr().out == (# "called ListCtrl.GetItemCount\n"
+                                           # "called ListCtrl.GetItemText with args (0, 0)\n")
+                                           "called ListCtrl.FindItem with args (0, 0)\n")
+        assert testobj.get_item_by_id(p0list, 1) == '1'
+        assert capsys.readouterr().out == (# "called ListCtrl.GetItemCount\n"
+                                           # "called ListCtrl.GetItemText with args (0, 0)\n"
+                                           # "called ListCtrl.GetItemText with args (1, 0)\n")
+                                           "called ListCtrl.FindItem with args (0, 1)\n")
+        monkeypatch.setattr(mockwx.MockListCtrl, 'FindItem', mock_find)
         assert testobj.get_item_by_id(p0list, 2) is None
-        assert capsys.readouterr().out == ("called ListCtrl.GetItemCount\n"
-                                           "called ListCtrl.GetItemText with args (0, 0)\n"
-                                           "called ListCtrl.GetItemText with args (1, 0)\n")
+        assert capsys.readouterr().out == (# "called ListCtrl.GetItemCount\n"
+                                           # "called ListCtrl.GetItemText with args (0, 0)\n"
+                                           # "called ListCtrl.GetItemText with args (1, 0)\n")
+                                           "called ListCtrl.FindItem with args (0, 2)\n")
 
     # def _test_has_selection(self, monkeypatch, capsys):
     #     """unittest for Page0Gui.has_selection
@@ -2225,10 +2256,13 @@ class TestPage0Gui:
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.parent = types.SimpleNamespace(current_item='')
         testobj.set_selection(p0list)
-        assert capsys.readouterr().out == ""
+        assert capsys.readouterr().out == "called ListCtrl.Select with args ('',)\n"
         testobj.parent.current_item = 'xxx'
         testobj.set_selection(p0list)
         assert capsys.readouterr().out == "called ListCtrl.Select with args ('xxx',)\n"
+        testobj.parent.current_item = -1
+        testobj.set_selection(p0list)
+        assert capsys.readouterr().out == ""
 
     def test_get_selection(self, monkeypatch, capsys):
         """unittest for Page0Gui.get_selection
@@ -2265,11 +2299,19 @@ class TestPage0Gui:
         def mock_get(self, *args):
             print('called ListCtrl.GetItemData with args', args)
             return 12345678
+        def mock_get_2(self, *args):
+            print('called ListCtrl.GetItemData with args', args)
+            return 12
         monkeypatch.setattr(mockwx.MockListCtrl, 'GetItemData', mock_get)
         p0list = mockwx.MockListCtrl()
         assert capsys.readouterr().out == "called ListCtrl.__init__ with args () {}\n"
         testobj = self.setup_testobj(monkeypatch, capsys)
         assert testobj.get_selected_action(p0list) == "1234-5678"
+        assert capsys.readouterr().out == ("called ListCtrl.GetFirstSelected\n"
+                                           "called ListCtrl.GetItemData with args (-1,)\n")
+        monkeypatch.setattr(mockwx.MockListCtrl, 'GetItemData', mock_get_2)
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        assert testobj.get_selected_action(p0list) == "  12"
         assert capsys.readouterr().out == ("called ListCtrl.GetFirstSelected\n"
                                            "called ListCtrl.GetItemData with args (-1,)\n")
 
