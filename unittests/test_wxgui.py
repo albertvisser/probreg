@@ -3514,6 +3514,12 @@ class TestSelectOptionsDialogGui:
         assert capsys.readouterr().out == (
                 f"called CheckBox.__init__ with args ({testobj},) {{'label': 'title'}}\n"
                 "called FlexGridSizer.Add with args CheckBox (0, 64, 10)\n")
+        result = testobj.add_checkbox_to_grid('title', 'row', 'col', False)
+        assert isinstance(result, testee.wx.CheckBox)
+        assert capsys.readouterr().out == (
+                f"called CheckBox.__init__ with args ({testobj},) {{'label': 'title'}}\n"
+                "called CheckBox.Enable with arg False\n"
+                "called FlexGridSizer.Add with args CheckBox (0, 64, 10)\n")
 
     def test_start_optionsblock(self, monkeypatch, capsys):
         """unittest for SelectOptionsDialogGui.start_optionsblock
@@ -3587,7 +3593,8 @@ class TestSelectOptionsDialogGui:
                 f" ({testobj},) {{'label': '', 'size': (70, -1)}}\n"
                 "called FlexGridSizer.AddMany with args"
                 f" BoxSizer, (0,), StaticText, (0,)\n")
-        result = testobj.add_radiobuttonrow_to_block(block, ['button', 'defs'], alignleft=False)
+        result = testobj.add_radiobuttonrow_to_block(block, ['button', 'defs'], alignleft=False,
+                                                     enabled=False)
         assert capsys.readouterr().out == (
                 "called BoxSizer.__init__ with args (4,)\n"
                 f"called RadioButton.__init__ with args"
@@ -3596,6 +3603,8 @@ class TestSelectOptionsDialogGui:
                 "called RadioButton.__init__ with args"
                 f" ({testobj},) {{'label': 'defs'}}\n"
                 "called hori sizer.Add with args RadioButton (0, 2048)\n"
+                "called RadioButton.Enable with arg False\n"
+                "called RadioButton.Enable with arg False\n"
                 "called FlexGridSizer.Add with args BoxSizer (0, 64, 10)\n")
 
     def test_add_checkboxlist_to_block(self, monkeypatch, capsys):

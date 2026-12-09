@@ -28,8 +28,8 @@ class MainWindow:
         self.helptext = ''
         self.is_newfile = False
         self.oldsort = -1
-        self.selection = ''
-        self.sel_args = {}
+        # self.selection = ''
+        # self.sel_args = {}
         self.idlist = self.actlist = self.alist = []
         self.projnames = {x[0].lower(): (x[0], x[1]) for x in dmls.get_projnames()}
         if fnaam:
@@ -1013,7 +1013,7 @@ class Page0(Page):
     def __init__(self, parent):
         self.book = parent
         super().__init__(parent, pageno=0, standard=False)
-        self.selection = 'excl. gearchiveerde'
+        self.selection = '' if self.appbase.use_tracdb else 'excl. gearchiveerde'
         self.sel_args = {}
         self.sorted = (0, "A")
 
@@ -1064,7 +1064,7 @@ class Page0(Page):
 
         methode aan te roepen voorafgaand aan het tonen van de pagina
         """
-        self.selection = ''
+        # self.selection = ''
         if self.appbase.work_with_user:
             if self.saved_sortopts:
                 # laden hier doen garandeert wijzigen van opties bij wijzigen project
@@ -1073,8 +1073,8 @@ class Page0(Page):
         self.gui.enable_sorting(self.p0list, not self.sort_via_options)
         if self.sort_via_options:
             self.selection = 'volgens user gedefinieerde selectie'
-        else:
-            self.selection = self.appbase.selection
+        # else:
+        #     self.selection = self.appbase.selection
 
         self.seltitel = 'alle meldingen ' + self.selection
         super().vulp()
@@ -1099,7 +1099,8 @@ class Page0(Page):
         self.book.data = {}
         self.gui.clear_list(self.p0list)
 
-        select = self.appbase.sel_args.copy()
+        # select = self.appbase.sel_args.copy()
+        select = self.sel_args.copy()
         arch = select.pop("arch") if ("arch" in select) else ""  # "alles"
         data = shared.get_acties[self.appbase.datatype](self.book.fnaam, select,
                                                         arch, self.appbase.user)
@@ -1227,7 +1228,8 @@ class Page0(Page):
                 else:
                     raise ValueError('ProgrammingError: illegal value in select arguments')
             args = sel_args, data
-        dialog = SelectOptionsDialog(self.book.parent, *args)
+        # dialog = SelectOptionsDialog(self.book.parent, *args)
+        dialog = SelectOptionsDialog(self, *args)
         while True:
             test = gui.show_dialog(dialog.gui)
             if not test:
@@ -1818,7 +1820,7 @@ class SelectOptionsDialog:
     def __init__(self, parent, sel_args, sel_data):
         self.parent = parent
         appbook = parent.book
-        # self.datatype = self.parent.parent.parent.datatype
+        self.appbase = appbook.parent
         self._data = sel_data
         self.gui = gui.SelectOptionsDialogGui(self, parent, "Selecteren")
 
@@ -1849,23 +1851,28 @@ class SelectOptionsDialog:
         self.gui.finish_block(block, self.row, 1)
 
         self.row += 1
-        caption = ('zoek in   -' if parent.use_separate_subject else appbook.ctitels[4] + '   -')
+        # caption = ('zoek in   -' if self.parent.use_separate_subject else appbook.ctitels[4] + '   -')
+        caption = ('zoek in   -' if self.appbase.use_separate_subject
+                   else appbook.ctitels[4] + '   -')
         self.cb_zoek = self.gui.add_checkbox_to_grid(caption, self.row, 0)
         block = self.gui.start_optionsblock()
-        caption = (appbook.ctitels[4] if parent.use_separate_subject else 'zoek naar:')
+        # caption = (appbook.ctitels[4] if self.parent.use_separate_subject else 'zoek naar:')
+        caption = (appbook.ctitels[4] if self.appbase.use_separate_subject else 'zoek naar:')
         self.text_zoek = self.gui.add_textentry_line_to_block(block, caption, self.gui.on_text)
-        if parent.use_separate_subject:
+        # if self.parent.use_separate_subject:
+        if self.appbase.use_separate_subject:
             self.zoek_andor = self.gui.add_radiobuttonrow_to_block(block, ['and', 'or'])
             self.text_zoek2 = self.gui.add_textentry_line_to_block(block, appbook.ctitels[5],
                                                                    self.gui.on_text)
         self.gui.finish_block(block, self.row, 1)
 
         self.row += 1
-        self.cb_arch = self.gui.add_checkbox_to_grid("Archief    -", self.row, 0)
+        self.cb_arch = self.gui.add_checkbox_to_grid("Archief    -", self.row, 0,
+                                                     enabled=not self.appbase.use_tracdb)
         block = self.gui.start_optionsblock()
         self.radio_arch = self.gui.add_radiobuttonrow_to_block(
             block, ["Alleen gearchiveerd", "gearchiveerd en lopend"], self.gui.on_rb_checked,
-            alignleft=False)
+            alignleft=False, enabled=not self.appbase.use_tracdb)
         self.gui.finish_block(block, self.row, 1)
 
         self.gui.add_okcancel_buttonbar()
@@ -1906,15 +1913,22 @@ class SelectOptionsDialog:
 
         set_checkbox = False
         if "titel" in sel_args:
-            if self.parent.parent.use_separate_subject:
-                for item in sel_args["titel"]:
-                    if item[0] == 'about':
-                        self.gui.set_textentry_value(self.text_zoek, item[1])
-                        set_checkbox = True
-                    elif item[0] == 'title':
-                        self.gui.set_textentry_value(self.text_zoek2, item[1])
-                        set_checkbox = True
-                    elif item[0] == 'of':
+            if self.appbase.use_separate_subject:
+                # for item in sel_args["titel"]:
+                item = sel_args['titel']
+                    # if item[0] == 'about':
+                if item.get('about', ''):
+                        # self.gui.set_textentry_value(self.text_zoek, item[1])
+                    self.gui.set_textentry_value(self.text_zoek, item['about'])
+                    set_checkbox = True
+                    # elif item[0] == 'title':
+                if item.get('title', ''):
+                        # self.gui.set_textentry_value(self.text_zoek2, item[1])
+                    self.gui.set_textentry_value(self.text_zoek2, item['title'])
+                    set_checkbox = True
+                    # elif item[0] == 'of':
+                if item.get('and', '') != '':
+                    if item['and']:
                         self.gui.set_radiobutton_value(self.zoek_andor[0], True)
                     else:
                         self.gui.set_radiobutton_value(self.zoek_andor[1], True)
@@ -1991,16 +2005,16 @@ class SelectOptionsDialog:
 
     def get_cat_selargs(self):
         "check conditions for filtering on category"
-        # breakpoint()
-        i = 0 if self.parent.use_tracdb else -1
+        # i = 0 if self.parent.use_tracdb else -1
+        i = 0 if self.appbase.use_tracdb else -1
         return [self.parent.book.cats[x][i]
                 for x in range(len(self.parent.book.cats.keys()))
                 if self.gui.get_checkbox_value(self.check_cats[x])]
 
     def get_stat_selargs(self):
         "check conditions for filtering on status"
-        # breakpoint()
-        i = 0 if self.parent.use_tracdb else -1
+        # i = 0 if self.parent.use_tracdb else -1
+        i = 0 if self.appbase.use_tracdb else -1
         return [self.parent.book.stats[x][i]
                 for x in range(len(self.parent.book.stats.keys()))
                 if self.gui.get_checkbox_value(self.check_stats[x])]
@@ -2008,19 +2022,25 @@ class SelectOptionsDialog:
     def get_search_selargs(self):
         "check conditions for filtering on subject/description"
         sel_args = {}
-        if self.parent.use_separate_subject:
+        # if self.parent.use_separate_subject:
+        if self.appbase.use_separate_subject:
             if any([about := self.gui.get_textentry_value(self.text_zoek),
                     desc := self.gui.get_textentry_value(self.text_zoek2)]):
-                sel_args['titel'] = []
+                # sel_args['titel'] = []
+                sel_args['titel'] = {}
             if about:
-                sel_args["titel"].append(('about', about))
+                # sel_args["titel"].append(('about', about))
+                sel_args["titel"]['about'] = about
             if desc:
-                sel_args["titel"].append(('title', desc))
+                # sel_args["titel"].append(('about', about))
+                sel_args["titel"]['title'] = desc
             if all([about, desc]):
                 if self.gui.get_radiobutton_value(self.zoek_andor[0]):
-                    sel_args["titel"].append(("and",))
+                    # sel_args["titel"].append(("and",))
+                    sel_args["titel"]["and"] = True
                 elif self.gui.get_radiobutton_value(self.zoek_andor[1]):
-                    sel_args["titel"].append(("or",))
+                    # sel_args["titel"].append(("or",))
+                    sel_args["titel"]["and"] = False
                 else:
                     return False, {}
         else:

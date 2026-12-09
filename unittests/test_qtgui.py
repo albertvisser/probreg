@@ -3448,6 +3448,16 @@ class TestSelectOptionsDialogGui:
                 "called VBox.addWidget with args CheckBox () {}\n"
                 "called VBox.addStretch with args ()\n"
                 "called Grid.addLayout with args VBox ('row', 'col')\n")
+        result = testobj.add_checkbox_to_grid('title', 'row', 'col', False)
+        assert isinstance(result, testee.qtw.QCheckBox)
+        assert capsys.readouterr().out == (
+                "called VBox.__init__\n"
+                f"called CheckBox.__init__ with args ('title', {testobj}) {{}}\n"
+                "called CheckBox.setEnabled with arg False\n"
+                "called ButtonGroup.addButton with arg CheckBox\n"
+                "called VBox.addWidget with args CheckBox () {}\n"
+                "called VBox.addStretch with args ()\n"
+                "called Grid.addLayout with args VBox ('row', 'col')\n")
 
     def test_start_optionsblock(self, monkeypatch, capsys):
         """unittest for SelectOptionsDialogGui.start_optionsblock
@@ -3521,7 +3531,7 @@ class TestSelectOptionsDialogGui:
                 "called Grid.addLayout with args HBox (1, 0)\n"
                 "called ButtonGroup.buttons\n")
         testobj.blockrow = 0
-        result = testobj.add_radiobuttonrow_to_block(block, buttondefs, 'callback', False)
+        result = testobj.add_radiobuttonrow_to_block(block, buttondefs, 'callback', False, False)
         assert len(result) == len(buttondefs)
         for item in result:
             assert isinstance(item, testee.qtw.QRadioButton)
@@ -3532,10 +3542,12 @@ class TestSelectOptionsDialogGui:
                 f"called RadioButton.__init__ with args ('xxx', {testobj}) {{}}\n"
                 "called ButtonGroup.addButton with arg RadioButton\n"
                 "called Signal.connect with args ('callback',)\n"
+                "called RadioButton.setEnabled with arg False\n"
                 "called HBox.addWidget with args RadioButton () {}\n"
                 f"called RadioButton.__init__ with args ('yyy', {testobj}) {{}}\n"
                 "called ButtonGroup.addButton with arg RadioButton\n"
                 "called Signal.connect with args ('callback',)\n"
+                "called RadioButton.setEnabled with arg False\n"
                 "called HBox.addWidget with args RadioButton () {}\n"
                 "called Grid.addLayout with args HBox (1, 0)\n"
                 "called ButtonGroup.buttons\n")

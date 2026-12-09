@@ -120,17 +120,44 @@ def test_get_acties(monkeypatch, capsys):
             "called getsql with args"
             " ('connection', 'select id, time, type, status, changetime, component, summary"
             " from ticket where status in (?,?)', ['xxx', 'yyy'])\n")
-    assert testee.get_acties('naam', {'titel': 'xxx'}) == []
+    assert testee.get_acties('naam', {'titel': {}}) == []  # niet waarschijnllijk
     assert capsys.readouterr().out == (
             f"called sqlite.connect with args ('{testee.DBLOC}',)\n"
             "called getsql with args"
             " ('connection', 'select id, time, type, status, changetime, component, summary"
-            " from ticket where summary like ?', ['%xxx%'])\n")
+            " from ticket', [])\n")
+    assert testee.get_acties('naam', {'titel': {'about': 'xxx'}}) == []
+    assert capsys.readouterr().out == (
+            f"called sqlite.connect with args ('{testee.DBLOC}',)\n"
+            "called getsql with args"
+            " ('connection', 'select id, time, type, status, changetime, component, summary"
+            " from ticket where component like ?', ['%xxx%'])\n")
+    assert testee.get_acties('naam', {'titel': {'title': 'yyy'}}) == []
+    assert capsys.readouterr().out == (
+            f"called sqlite.connect with args ('{testee.DBLOC}',)\n"
+            "called getsql with args"
+            " ('connection', 'select id, time, type, status, changetime, component, summary"
+            " from ticket where summary like ?', ['%yyy%'])\n")
+    with pytest.raises(KeyError):
+        testee.get_acties('naam', {'titel': {'about': 'xxx', 'title': 'yyy'}}) # niet mogelijk
+    assert capsys.readouterr().out == ''
+    assert testee.get_acties('naam', {'titel': {'about': 'xxx', 'title': 'yyy', 'and': True}}) == []
+    assert capsys.readouterr().out == (
+            f"called sqlite.connect with args ('{testee.DBLOC}',)\n"
+            "called getsql with args"
+            " ('connection', 'select id, time, type, status, changetime, component, summary"
+            " from ticket where (component like ? and summary like ?)', ['%xxx%', '%yyy%'])\n")
+    assert testee.get_acties('naam', {'titel': {'about': 'xxx', 'title': 'yyy', 'and': False}}) == []
+    assert capsys.readouterr().out == (
+            f"called sqlite.connect with args ('{testee.DBLOC}',)\n"
+            "called getsql with args"
+            " ('connection', 'select id, time, type, status, changetime, component, summary"
+            " from ticket where (component like ? or summary like ?)', ['%xxx%', '%yyy%'])\n")
     with pytest.raises(testee.DataError) as e:
         assert testee.get_acties('naam', {'qqq': 'xxx'}) == []
     assert str(e.value) == 'Foutief selectie-argument opgegeven'
     monkeypatch.setattr(testee, 'getsql', mock_get_2)
-    sel = {'idlt': 'yyy', 'soort': ['zzz'], 'status': ['qqq'], 'titel': 'xxx'}
+    sel = {'idlt': 'yyy', 'soort': ['zzz'], 'status': ['qqq'], 'titel': {'title': 'xxx'}}
     assert testee.get_acties('naam', sel) == [
             ['   1', '01-01-0001 00:00:00', 'xxx', 'yyy', '02-01-0001 00:00:00',
              'zzz', 'qqq', '', '']]

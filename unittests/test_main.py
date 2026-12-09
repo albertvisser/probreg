@@ -3399,10 +3399,11 @@ class TestPage0:
         appbase.use_separate_subject = False
         appbase.work_with_user = False
         appbase.is_user = False
+        appbase.use_tracdb = True
         parent.parent = appbase
         testobj = testee.Page0(parent)
         assert testobj.book == parent
-        assert testobj.selection == 'excl. gearchiveerde'
+        assert testobj.selection == ''
         assert testobj.sel_args == {}
         assert testobj.sorted == (0, "A")
         assert not testobj.sort_via_options
@@ -3429,6 +3430,7 @@ class TestPage0:
         # appbase.work_with_user = True
         # appbase.is_user = True
         appbase.filename = 'fnaam'
+        appbase.use_tracdb = False
         # parent.parent = appbase
         testobj = testee.Page0(parent)
         assert testobj.book == parent
@@ -3586,7 +3588,7 @@ class TestPage0:
         testobj.appbase.work_with_user = False
         testobj.sort_via_options = False
         testobj.book.rereadlist = False
-        testobj.appbase.selection = ''
+        testobj.selection = ''
         testobj.vulp()
         assert testobj.selection == ''
         assert testobj.seltitel == 'alle meldingen '
@@ -3596,7 +3598,7 @@ class TestPage0:
                 'call MainWindow.enable_all_book_tabs(False)\n'
                 'called Page0.enable_buttons\n'
                 'call MainWindow.set_statusmessage()\n')
-        testobj.appbase.selection = '(xxx)'
+        testobj.selection = '(xxx)'
         testobj.vulp()
         assert testobj.selection == '(xxx)'
         assert testobj.seltitel == 'alle meldingen (xxx)'
@@ -3606,7 +3608,6 @@ class TestPage0:
                 'call MainWindow.enable_all_book_tabs(False)\n'
                 'called Page0.enable_buttons\n'
                 'call MainWindow.set_statusmessage()\n')
-        testobj.appbase.selection = ''
 
         testobj.appbase.work_with_user = True
         testobj.book.rereadlist = True
@@ -3707,7 +3708,7 @@ class TestPage0:
         testobj.book.cats = {0: ('start', '1'), 1: ('next', '2')}
         testobj.appbase.user = 'me'
 
-        testobj.appbase.sel_args = {}
+        testobj.sel_args = {}
         testobj.appbase.datatype = '7'
         testobj.populate_list()
         assert testobj.book.data == {0: ('x0', 'y', 'stat0.0', 'cat0.0', 'r', 'q', True),
@@ -3722,7 +3723,7 @@ class TestPage0:
                 "called Page0.set_listitem_values with args"
                 " ('p0list', None, ['x1', 'stat0.0', 'cat0.0', 'r', 'q', False])\n")
 
-        testobj.appbase.sel_args = {'arch': 'yes'}
+        testobj.sel_args = {'arch': 'yes'}
         testobj.appbase.datatype = '8'
         testobj.populate_list()
         assert testobj.book.data == {0: ('x0', 'y', '1.start', '1.first', 'q', 'r', 's', True),
@@ -3737,7 +3738,7 @@ class TestPage0:
                 "called Page0.set_listitem_values with args"
                 " ('p0list', None, ['x1', '1.start', '1.first', 'q', 'r', 's', False])\n")
 
-        testobj.appbase.sel_args = {}
+        testobj.sel_args = {}
         testobj.appbase.datatype = '9'
         testobj.populate_list()
         assert testobj.book.data == {0: ('x0', 'y', 'xxx.xxx', 'yyy.yyy', 'q', 'r', 's', ''),
@@ -3752,7 +3753,7 @@ class TestPage0:
                 "called Page0.set_listitem_values with args"
                 " ('p0list', None, ['x1', 'xxx.xxx', 'yyy.yyy', 'q', 'r', 's', ''])\n")
 
-        testobj.appbase.sel_args = {'sel': 'args'}
+        testobj.sel_args = {'sel': 'args'}
         testobj.appbase.datatype = '10'
         testobj.populate_list()
         assert testobj.book.data == {0: ('x0', 'y', 'b.a', '0.0', 's', 'q', 'r', True),
@@ -3923,7 +3924,7 @@ class TestPage0:
         testobj.sel_args = {'sel': 'args'}
         testobj.select_items()
         assert capsys.readouterr().out == (
-                "called SelectOptionsDialog with args (MainWindow, {'sel': 'args'}, None)\n"
+                f"called SelectOptionsDialog with args ({testobj}, {{'sel': 'args'}}, None)\n"
                 "called gui.show_dialog() with args ('SelectOptionsDialogGui',)\n")
         testobj.appbase.use_separate_subject = True
         testobj.appbase.work_with_user = True
@@ -3936,7 +3937,7 @@ class TestPage0:
         testobj.select_items()
         assert capsys.readouterr().out == (
             "called dmls.SelectOptions.__init__ with args ('testfile', 'me')\n"
-            "called SelectOptionsDialog with args (MainWindow,"
+            f"called SelectOptionsDialog with args ({testobj},"
             " {'idgt': 'aaa', 'id': 'and', 'idlt': 'zzz', 'this': 'that'}, dmls.SelectOptions)\n"
             "called gui.show_dialog() with args ('SelectOptionsDialogGui',)\n"
             'called page0.vulp()\n'
@@ -3951,7 +3952,7 @@ class TestPage0:
         testobj.select_items()
         assert capsys.readouterr().out == (
                 "called dmls.SelectOptions.__init__ with args ('testfile', 'me')\n"
-                "called SelectOptionsDialog with args (MainWindow,"
+                f"called SelectOptionsDialog with args ({testobj},"
                 " {'idgt': 'aaa', 'id': 'or', 'idlt': 'zzz'}, dmls.SelectOptions)\n"
                 "called gui.show_dialog() with args ('SelectOptionsDialogGui',)\n"
                 'called page0.vulp()\n')
@@ -5687,12 +5688,15 @@ class TestSelectOptionsDialog:
     def test_init(self, monkeypatch, capsys):
         """unittest for SelectOptionsDialog.__init__
         """
+        class MockBase:
+            use_separate_subject = False
+            use_tracdb = False
         class MockGui:
             "stub"
             def __init__(self, *args):
                 print('called SelectOptionsDialogGui.__init__ with args', args)
-            def add_checkbox_to_grid(self, *args):
-                print('called SelectOptionsDialogGui.add_checkbox_to_grid with args', args)
+            def add_checkbox_to_grid(self, *args, **kwargs):
+                print('called SelectOptionsDialogGui.add_checkbox_to_grid with args', args, kwargs)
                 return args[0]
             def start_optionsblock(self, *args):
                 print('called SelectOptionsDialogGui.start_optionsblock with args', args)
@@ -5725,9 +5729,10 @@ class TestSelectOptionsDialog:
         monkeypatch.setattr(testee.gui, 'SelectOptionsDialogGui', MockGui)
         monkeypatch.setattr(testee.SelectOptionsDialog, 'set_default_values', mock_set)
         parent = types.SimpleNamespace(use_separate_subject=False)
-        parent.book = types.SimpleNamespace(
-            ctitels=['actie', 'soort', 'status', '', 'titel'],
-            cats={2: 'b', 1: 'a'}, stats={1: 'x', 2: 'y'})
+        appbase = MockBase()
+        parent.book = types.SimpleNamespace(parent=appbase,
+                                            ctitels=['actie', 'soort', 'status', '', 'titel'],
+                                            cats={2: 'b', 1: 'a'}, stats={1: 'x', 2: 'y'})
         testobj = testee.SelectOptionsDialog(parent, {'sel': 'args'}, {'sel': 'data'})
         assert testobj.row == 4
         assert testobj.cb_actie == 'actie   -'
@@ -5748,7 +5753,7 @@ class TestSelectOptionsDialog:
                 "called SelectOptionsDialogGui.__init__ with args"
                 f" ({testobj}, {testobj.parent}, 'Selecteren')\n"
                 "called SelectOptionsDialogGui.add_checkbox_to_grid with args"
-                " ('actie   -', 0, 0)\n"
+                " ('actie   -', 0, 0) {}\n"
                 "called SelectOptionsDialogGui.start_optionsblock with args ()\n"
                 "called SelectOptionsDialogGui.add_textentry_line_to_block with args"
                 f" ('block', 'groter dan:', {testobj.gui.on_text})\n"
@@ -5758,34 +5763,34 @@ class TestSelectOptionsDialog:
                 f" ('block', 'kleiner dan:', {testobj.gui.on_text})\n"
                 "called SelectOptionsDialogGui.finish_block with args ('block', 0, 1)\n"
                 "called SelectOptionsDialogGui.add_checkbox_to_grid with args"
-                " ('soort   -', 1, 0)\n"
+                " ('soort   -', 1, 0) {}\n"
                 "called SelectOptionsDialogGui.start_optionsblock with args ()\n"
                 "called SelectOptionsDialogGui.add_checkboxlist_to_block with args"
                 f" ('block', ['a', 'b'], {testobj.gui.on_cb_checked})\n"
                 "called SelectOptionsDialogGui.finish_block with args ('block', 1, 1)\n"
                 "called SelectOptionsDialogGui.add_checkbox_to_grid with args"
-                " ('status   -', 2, 0)\n"
+                " ('status   -', 2, 0) {}\n"
                 "called SelectOptionsDialogGui.start_optionsblock with args ()\n"
                 "called SelectOptionsDialogGui.add_checkboxlist_to_block with args"
                 f" ('block', ['x', 'y'], {testobj.gui.on_cb_checked})\n"
                 "called SelectOptionsDialogGui.finish_block with args ('block', 2, 1)\n"
                 "called SelectOptionsDialogGui.add_checkbox_to_grid with args"
-                " ('titel   -', 3, 0)\n"
+                " ('titel   -', 3, 0) {}\n"
                 "called SelectOptionsDialogGui.start_optionsblock with args ()\n"
                 "called SelectOptionsDialogGui.add_textentry_line_to_block with args"
                 f" ('block', 'zoek naar:', {testobj.gui.on_text})\n"
                 "called SelectOptionsDialogGui.finish_block with args ('block', 3, 1)\n"
                 "called SelectOptionsDialogGui.add_checkbox_to_grid with args"
-                " ('Archief    -', 4, 0)\n"
+                " ('Archief    -', 4, 0) {'enabled': True}\n"
                 "called SelectOptionsDialogGui.start_optionsblock with args ()\n"
                 "called SelectOptionsDialogGui.add_radiobuttonrow_to_block with args"
                 " ('block', ['Alleen gearchiveerd', 'gearchiveerd en lopend'],"
-                f" {testobj.gui.on_rb_checked}) {{'alignleft': False}}\n"
+                f" {testobj.gui.on_rb_checked}) {{'alignleft': False, 'enabled': True}}\n"
                 "called SelectOptionsDialogGui.finish_block with args ('block', 4, 1)\n"
                 "called SelectOptionsDialogGui.add_okcancel_buttonbar\n"
                 "called SelectOptionsDialogGui.finalize_display\n"
                 "called SelectOptionsDialog.set_default_values with args ({'sel': 'args'},)\n")
-        parent.use_separate_subject = True
+        parent.book.parent.use_separate_subject = True
         parent.book.ctitels = ['actie', 'soort', 'status', '', 'betreft', 'omschrijving']
         testobj = testee.SelectOptionsDialog(parent, {'sel': 'args'}, {'sel': 'data'})
         assert testobj.row == 4
@@ -5800,14 +5805,13 @@ class TestSelectOptionsDialog:
         assert testobj.cb_zoek == 'zoek in   -'
         assert testobj.text_zoek == 'betreft'
         assert testobj.zoek_andor == 'and'
-        assert testobj.text_zoek2 == 'omschrijving'
         assert testobj.cb_arch == 'Archief    -'
         assert testobj.radio_arch == 'Alleen gearchiveerd'
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.__init__ with args"
                 f" ({testobj}, {testobj.parent}, 'Selecteren')\n"
                 "called SelectOptionsDialogGui.add_checkbox_to_grid with args"
-                " ('actie   -', 0, 0)\n"
+                " ('actie   -', 0, 0) {}\n"
                 "called SelectOptionsDialogGui.start_optionsblock with args ()\n"
                 "called SelectOptionsDialogGui.add_textentry_line_to_block with args"
                 f" ('block', 'groter dan:', {testobj.gui.on_text})\n"
@@ -5817,19 +5821,19 @@ class TestSelectOptionsDialog:
                 f" ('block', 'kleiner dan:', {testobj.gui.on_text})\n"
                 "called SelectOptionsDialogGui.finish_block with args ('block', 0, 1)\n"
                 "called SelectOptionsDialogGui.add_checkbox_to_grid with args"
-                " ('soort   -', 1, 0)\n"
+                " ('soort   -', 1, 0) {}\n"
                 "called SelectOptionsDialogGui.start_optionsblock with args ()\n"
                 "called SelectOptionsDialogGui.add_checkboxlist_to_block with args"
                 f" ('block', ['a', 'b'], {testobj.gui.on_cb_checked})\n"
                 "called SelectOptionsDialogGui.finish_block with args ('block', 1, 1)\n"
                 "called SelectOptionsDialogGui.add_checkbox_to_grid with args"
-                " ('status   -', 2, 0)\n"
+                " ('status   -', 2, 0) {}\n"
                 "called SelectOptionsDialogGui.start_optionsblock with args ()\n"
                 "called SelectOptionsDialogGui.add_checkboxlist_to_block with args"
                 f" ('block', ['x', 'y'], {testobj.gui.on_cb_checked})\n"
                 "called SelectOptionsDialogGui.finish_block with args ('block', 2, 1)\n"
                 "called SelectOptionsDialogGui.add_checkbox_to_grid with args"
-                " ('zoek in   -', 3, 0)\n"
+                " ('zoek in   -', 3, 0) {}\n"
                 "called SelectOptionsDialogGui.start_optionsblock with args ()\n"
                 "called SelectOptionsDialogGui.add_textentry_line_to_block with args"
                 f" ('block', 'betreft', {testobj.gui.on_text})\n"
@@ -5839,11 +5843,11 @@ class TestSelectOptionsDialog:
                 f" ('block', 'omschrijving', {testobj.gui.on_text})\n"
                 "called SelectOptionsDialogGui.finish_block with args ('block', 3, 1)\n"
                 "called SelectOptionsDialogGui.add_checkbox_to_grid with args"
-                f" ('Archief    -', 4, 0)\n"
+                f" ('Archief    -', 4, 0) {{'enabled': True}}\n"
                 "called SelectOptionsDialogGui.start_optionsblock with args ()\n"
                 "called SelectOptionsDialogGui.add_radiobuttonrow_to_block with args"
                 " ('block', ['Alleen gearchiveerd', 'gearchiveerd en lopend'],"
-                f" {testobj.gui.on_rb_checked}) {{'alignleft': False}}\n"
+                f" {testobj.gui.on_rb_checked}) {{'alignleft': False, 'enabled': True}}\n"
                 "called SelectOptionsDialogGui.finish_block with args ('block', 4, 1)\n"
                 "called SelectOptionsDialogGui.add_okcancel_buttonbar\n"
                 "called SelectOptionsDialogGui.finalize_display\n"
@@ -5852,6 +5856,9 @@ class TestSelectOptionsDialog:
     def test_set_default_values(self, monkeypatch, capsys):
         """unittest for SelectOptionsDialog.set_default_values
         """
+        class MockBase:
+            use_separate_subject = False
+            use_tracdb = False
         class MockGui:
             def set_textentry_value(self, *args):
                 print('called SelectOptionsDialogGui.set_textentry_value with args', args)
@@ -5865,6 +5872,7 @@ class TestSelectOptionsDialog:
                 book=types.SimpleNamespace( cats={'0': ('x', 'a'), '1': ('y', 'b'), '2': ('z', 'c')},
                                            stats={'0': ('a', 'x'), '1': ('b', 'y'), '2': ('c', 'z')}))
         testobj.gui = MockGui()
+        testobj.appbase = MockBase()
         testobj.cb_actie = 'actie'
         testobj.action_gt = 'action_gt'
         testobj.action_andor = ['action_and', 'action_or']
@@ -5901,10 +5909,10 @@ class TestSelectOptionsDialog:
                 "called SelectOptionsDialogGui.set_checkbox_value with args ('zoek', True)\n"
                 "called SelectOptionsDialogGui.set_radiobutton_value with args ('arch1', True)\n"
                 "called SelectOptionsDialogGui.set_checkbox_value with args ('arch', True)\n")
-        testobj.parent.parent.use_separate_subject = True
+        testobj.appbase.use_separate_subject = True
         testobj.set_default_values({'idgt': 'qqq', 'id': 'and', 'idlt': 'xxx',
                                     'soort': ('a',), 'status': ('z',),
-                                    'titel': [('about', 'yyy')], 'arch': 'alles'})
+                                    'titel': {'about': 'yyy'}, 'arch': 'alles'})
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.set_textentry_value with args ('action_gt', 'qqq')\n"
                 "called SelectOptionsDialogGui.set_radiobutton_value with args ('action_and', True)\n"
@@ -5918,9 +5926,25 @@ class TestSelectOptionsDialog:
                 "called SelectOptionsDialogGui.set_checkbox_value with args ('zoek', True)\n"
                 "called SelectOptionsDialogGui.set_radiobutton_value with args ('arch2', True)\n"
                 "called SelectOptionsDialogGui.set_checkbox_value with args ('arch', True)\n")
+        testobj.set_default_values({'idgt': 'qqq', 'id': 'and', 'idlt': 'xxx',
+                                    'soort': ('a',), 'status': ('z',),
+                                    'titel': {'title': 'zzz'}, 'arch': 'alles'})
+        assert capsys.readouterr().out == (
+                "called SelectOptionsDialogGui.set_textentry_value with args ('action_gt', 'qqq')\n"
+                "called SelectOptionsDialogGui.set_radiobutton_value with args ('action_and', True)\n"
+                "called SelectOptionsDialogGui.set_textentry_value with args ('action_lt', 'xxx')\n"
+                "called SelectOptionsDialogGui.set_checkbox_value with args ('actie', True)\n"
+                "called SelectOptionsDialogGui.set_checkbox_value with args ('cat1', True)\n"
+                "called SelectOptionsDialogGui.set_checkbox_value with args ('soort', True)\n"
+                "called SelectOptionsDialogGui.set_checkbox_value with args ('stat3', True)\n"
+                "called SelectOptionsDialogGui.set_checkbox_value with args ('status', True)\n"
+                "called SelectOptionsDialogGui.set_textentry_value with args ('zoek2', 'zzz')\n"
+                "called SelectOptionsDialogGui.set_checkbox_value with args ('zoek', True)\n"
+                "called SelectOptionsDialogGui.set_radiobutton_value with args ('arch2', True)\n"
+                "called SelectOptionsDialogGui.set_checkbox_value with args ('arch', True)\n")
         testobj.set_default_values({'idgt': 'qqq', 'id': 'or', 'idlt': 'xxx',
                                     'soort': (), 'status': (),
-                                    'titel': [('about', 'yyy'), ('of', ''), ('title', 'zzz')]})
+                                    'titel': {'about': 'yyy', 'and': True, 'title': 'zzz'}})
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.set_textentry_value with args ('action_gt', 'qqq')\n"
                 "called SelectOptionsDialogGui.set_radiobutton_value with args ('action_or', True)\n"
@@ -5929,18 +5953,18 @@ class TestSelectOptionsDialog:
                 "called SelectOptionsDialogGui.set_checkbox_value with args ('soort', False)\n"
                 "called SelectOptionsDialogGui.set_checkbox_value with args ('status', False)\n"
                 "called SelectOptionsDialogGui.set_textentry_value with args ('zoek', 'yyy')\n"
-                "called SelectOptionsDialogGui.set_radiobutton_value with args ('zoek_1', True)\n"
                 "called SelectOptionsDialogGui.set_textentry_value with args ('zoek2', 'zzz')\n"
+                "called SelectOptionsDialogGui.set_radiobutton_value with args ('zoek_1', True)\n"
                 "called SelectOptionsDialogGui.set_checkbox_value with args ('zoek', True)\n"
                 "called SelectOptionsDialogGui.set_checkbox_value with args ('arch', False)\n")
-        testobj.set_default_values({'titel': [('about', 'yyy'), ('en', ''), ('title', 'zzz')]})
+        testobj.set_default_values({'titel': {'about': 'yyy', 'and': False, 'title': 'zzz'}})
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.set_checkbox_value with args ('actie', False)\n"
                 "called SelectOptionsDialogGui.set_checkbox_value with args ('soort', False)\n"
                 "called SelectOptionsDialogGui.set_checkbox_value with args ('status', False)\n"
                 "called SelectOptionsDialogGui.set_textentry_value with args ('zoek', 'yyy')\n"
-                "called SelectOptionsDialogGui.set_radiobutton_value with args ('zoek_2', True)\n"
                 "called SelectOptionsDialogGui.set_textentry_value with args ('zoek2', 'zzz')\n"
+                "called SelectOptionsDialogGui.set_radiobutton_value with args ('zoek_2', True)\n"
                 "called SelectOptionsDialogGui.set_checkbox_value with args ('zoek', True)\n"
                 "called SelectOptionsDialogGui.set_checkbox_value with args ('arch', False)\n")
 
@@ -6151,6 +6175,9 @@ class TestSelectOptionsDialog:
     def test_get_cat_selargs(self, monkeypatch, capsys):
         """unittest for SelectOptionsDialog.get_cat_selargs
         """
+        class MockBase:
+            use_separate_subject = False
+            use_tracdb = False
         def mock_get(arg):
             print('called SelectOptionsDialogGui.get_checkbox_value with arg', arg)
             return False
@@ -6160,6 +6187,7 @@ class TestSelectOptionsDialog:
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.parent = types.SimpleNamespace(book=types.SimpleNamespace(cats={}),
                                                use_tracdb=False)
+        testobj.appbase = MockBase()
         testobj.gui = types.SimpleNamespace(get_checkbox_value=mock_get)
         testobj.check_cats = []
         assert testobj.get_cat_selargs() == []
@@ -6181,7 +6209,7 @@ class TestSelectOptionsDialog:
                 "called SelectOptionsDialogGui.get_checkbox_value with arg cat1\n"
                 "called SelectOptionsDialogGui.get_checkbox_value with arg cat2\n")
         testobj.parent.use_tracdb = True
-        assert testobj.get_cat_selargs() == ['yyy', 'xxx']
+        assert testobj.get_cat_selargs() == ['sel_y', 'sel_x']
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.get_checkbox_value with arg cat1\n"
                 "called SelectOptionsDialogGui.get_checkbox_value with arg cat2\n")
@@ -6193,6 +6221,9 @@ class TestSelectOptionsDialog:
     def test_get_stat_selargs(self, monkeypatch, capsys):
         """unittest for SelectOptionsDialog.get_stat_selargs
         """
+        class MockBase:
+            use_separate_subject = False
+            use_tracdb = False
         def mock_get(arg):
             print('called SelectOptionsDialogGui.get_checkbox_value with arg', arg)
             return False
@@ -6205,6 +6236,7 @@ class TestSelectOptionsDialog:
         testobj.parent = types.SimpleNamespace(book=types.SimpleNamespace(stats={}),
                                                use_tracdb=False)
         testobj.gui = types.SimpleNamespace(get_checkbox_value=mock_get)
+        testobj.appbase = MockBase()
         testobj.check_stats = []
         assert testobj.get_stat_selargs() == []
         assert capsys.readouterr().out == ""
@@ -6225,7 +6257,7 @@ class TestSelectOptionsDialog:
                 "called SelectOptionsDialogGui.get_checkbox_value with arg stat1\n"
                 "called SelectOptionsDialogGui.get_checkbox_value with arg stat2\n")
         testobj.parent.use_tracdb = True
-        assert testobj.get_stat_selargs() == ['yyy', 'xxx']
+        assert testobj.get_stat_selargs() == ['sel_y', 'sel_x']
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.get_checkbox_value with arg stat1\n"
                 "called SelectOptionsDialogGui.get_checkbox_value with arg stat2\n")
@@ -6237,6 +6269,9 @@ class TestSelectOptionsDialog:
     def test_get_search_selargs(self, monkeypatch, capsys):
         """unittest for SelectOptionsDialog.get_search_selargs
         """
+        class MockBase:
+            use_separate_subject = False
+            use_tracdb = False
         def mock_get_text(*args):
             print('called SelectOptionsDialogGui.get_textentry_value with args', args)
             return ''
@@ -6263,6 +6298,7 @@ class TestSelectOptionsDialog:
         testobj.text_zoek = 'zoek'
         testobj.zoek_andor = ('and', 'or')
         testobj.text_zoek2 = 'zoek2'
+        testobj.appbase = MockBase()
         testobj.gui = types.SimpleNamespace(get_textentry_value=mock_get_text,
                                             get_radiobutton_value=mock_get_rb)
         assert testobj.get_search_selargs() == (True, {})
@@ -6272,19 +6308,19 @@ class TestSelectOptionsDialog:
         assert testobj.get_search_selargs() == (True, {'titel': 'zoek'})
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.get_textentry_value with args ('zoek',)\n")
-        testobj.parent.use_separate_subject = True
+        testobj.appbase.use_separate_subject = True
         testobj.gui.get_textentry_value = mock_get_text
         assert testobj.get_search_selargs() == (True, {})
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.get_textentry_value with args ('zoek',)\n"
                 "called SelectOptionsDialogGui.get_textentry_value with args ('zoek2',)\n")
         testobj.gui.get_textentry_value = mock_get_text_2
-        assert testobj.get_search_selargs() == (True, {'titel': [('about', 'zoek')]})
+        assert testobj.get_search_selargs() == (True, {'titel': {'about': 'zoek'}})
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.get_textentry_value with args ('zoek',)\n"
                 "called SelectOptionsDialogGui.get_textentry_value with args ('zoek2',)\n")
         testobj.gui.get_textentry_value = mock_get_text_3
-        assert testobj.get_search_selargs() == (True, {'titel': [('title', 'zoek2')]})
+        assert testobj.get_search_selargs() == (True, {'titel': {'title': 'zoek2'}})
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.get_textentry_value with args ('zoek',)\n"
                 "called SelectOptionsDialogGui.get_textentry_value with args ('zoek2',)\n")
@@ -6296,20 +6332,21 @@ class TestSelectOptionsDialog:
                 "called SelectOptionsDialogGui.get_radiobutton_value with args ('and',)\n"
                 "called SelectOptionsDialogGui.get_radiobutton_value with args ('or',)\n")
         testobj.gui.get_radiobutton_value = mock_get_rb_2
-        assert testobj.get_search_selargs() == (True, {'titel': [('about', 'zoek'),
-                                                                 ('title', 'zoek2'), ('and',)]})
+        assert testobj.get_search_selargs() == (True, {'titel': {'about': 'zoek',
+                                                                 'title': 'zoek2', 'and': True}})
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.get_textentry_value with args ('zoek',)\n"
                 "called SelectOptionsDialogGui.get_textentry_value with args ('zoek2',)\n"
                 "called SelectOptionsDialogGui.get_radiobutton_value with args ('and',)\n")
         testobj.gui.get_radiobutton_value = mock_get_rb_3
-        assert testobj.get_search_selargs() == (True, {'titel': [('about', 'zoek'),
-                                                                 ('title', 'zoek2'), ('or',)]})
+        assert testobj.get_search_selargs() == (True, {'titel': {'about': 'zoek',
+                                                                 'title': 'zoek2', 'and': False}})
         assert capsys.readouterr().out == (
                 "called SelectOptionsDialogGui.get_textentry_value with args ('zoek',)\n"
                 "called SelectOptionsDialogGui.get_textentry_value with args ('zoek2',)\n"
                 "called SelectOptionsDialogGui.get_radiobutton_value with args ('and',)\n"
                 "called SelectOptionsDialogGui.get_radiobutton_value with args ('or',)\n")
+        # 2027-2045  if appbase.use_separate_subject
 
     def test_get_arch_selargs(self, monkeypatch, capsys):
         """unittest for SelectOptionsDialog.get_arch_selargs

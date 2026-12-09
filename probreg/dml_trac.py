@@ -13,17 +13,17 @@ kopdict = {
 }
 
 statdict = {
-    "0": ("new", 0, -1),
-    "1": ("accepted", 1, -1),
-    "2": ("closed", 2, -1),
-    "3": ("on hold", 3, -1),
-    "4": ("postponed", 4, -1),
+    "new": ("new", 0, -1),
+    "accepted": ("accepted", 1, -1),
+    "closed": ("closed", 2, -1),
+    "on hold": ("on hold", 3, -1),
+    "postponed": ("postponed", 4, -1),
 }
 
 catdict = {
-    "D": ("defect", 0, -1),
-    "E": ("enhancement", 1, -1),
-    "T": ("task", 2, -1),
+    "defect": ("defect", 0, -1),
+    "enhancement": ("enhancement", 1, -1),
+    "task": ("task", 2, -1),
 }
 
 
@@ -79,7 +79,7 @@ def get_acties(naam, select=None, arch="", user=None):
     if item_gt:
         sel[0] += "id > ?"
         if item_lt:
-            sel[0] = "({} {} ".format(sel[0], enof)
+            sel[0] = f"({sel[0]} {enof} "
         args.append(item_gt)
     if item_lt:
         sel[0] += "id < ?"
@@ -114,15 +114,25 @@ def get_acties(naam, select=None, arch="", user=None):
             args.append(item[-1])
     item = select.pop("titel", "")
     if item:
-        sel.append("summary like ?")
-        args.append(f"%{item}%")
+        # {'titel': [('about', 'scripts'), ('title', 'script'), ('and',)]}
+        ask = ''
+        if item.get('about', ''):
+            ask += 'component like ?'
+            if item.get('title', ''):
+                ask = f'({ask} and ' if item['and'] else f'({ask} or '
+            args.append(f"%{item['about']}%")
+        if item.get('title', ''):
+            ask += "summary like ?"
+            if item.get('about', ''):
+                ask += ')'
+            args.append(f"%{item['title']}%")
+        sel.append(ask)
     if select:
         raise DataError("Foutief selectie-argument opgegeven")
     con = sql.connect(DBLOC)
     cmd = "select id, time, type, status, changetime, component, summary from ticket"
     if sel:
         cmd += f" where {' and '.join(sel)}"
-    # breakpoint()
     data = getsql(con, cmd, args)
     result = []
     for item in data:

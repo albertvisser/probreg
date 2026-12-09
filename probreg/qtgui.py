@@ -1369,10 +1369,12 @@ class SelectOptionsDialogGui(qtw.QDialog):
         self.extra_cbgs = []
         self.setLayout(self.sizer)
 
-    def add_checkbox_to_grid(self, title, row, col):
+    def add_checkbox_to_grid(self, title, row, col, enabled=True):
         "set up a checkbox on the left hand side, for a search option"
         vbox = qtw.QVBoxLayout()
         cb = qtw.QCheckBox(title, self)
+        if not enabled:
+            cb.setEnabled(False)
         self._cbg.addButton(cb)
         vbox.addWidget(cb)
         vbox.addStretch()
@@ -1394,7 +1396,8 @@ class SelectOptionsDialogGui(qtw.QDialog):
         block.addWidget(text, self.blockrow, 1)
         return text
 
-    def add_radiobuttonrow_to_block(self, block, buttondefs, callback=None, alignleft=True):
+    def add_radiobuttonrow_to_block(self, block, buttondefs, callback=None, alignleft=True,
+                                    enabled=True):
         "add a row of radiobuttons to the block"
         self.blockrow += 1
         rbg = qtw.QButtonGroup(self)
@@ -1405,6 +1408,8 @@ class SelectOptionsDialogGui(qtw.QDialog):
             if callback:
                 # rb.toggled.connect(functools.partial(callback, rb))
                 rb.toggled.connect(callback)
+            if not enabled:
+                rb.setEnabled(False)
             hbox.addWidget(rb)
         if alignleft:
             hbox.addStretch()

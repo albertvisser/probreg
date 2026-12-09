@@ -1512,9 +1512,11 @@ class SelectOptionsDialogGui(wx.Dialog):
         self.grid = wx.FlexGridSizer(2, 2, 2)  # cols, hgap, vgap
         self.sizer.Add(self.grid)
 
-    def add_checkbox_to_grid(self, title, row, col):
+    def add_checkbox_to_grid(self, title, row, col, enabled=True):
         "set up a checkbox on the left hand side, for a search option"
         cb = wx.CheckBox(self, label=title)
+        if not enabled:
+            cb.Enable(False)
         self.grid.Add(cb, 0, wx.TOP, 10)
         return cb
 
@@ -1532,7 +1534,8 @@ class SelectOptionsDialogGui(wx.Dialog):
         block.AddMany([(lbl, 0, flag, 10), (text, 0, flag, 5)])
         return text
 
-    def add_radiobuttonrow_to_block(self, block, buttondefs, callback=None, alignleft=True):
+    def add_radiobuttonrow_to_block(self, block, buttondefs, callback=None, alignleft=True,
+                                    enabled=True):
         "add a row of radiobuttons to the block"
         hbox = wx.BoxSizer(wx.HORIZONTAL)
         rb1 = wx.RadioButton(self, label=buttondefs[0], style=wx.RB_GROUP)
@@ -1543,6 +1546,9 @@ class SelectOptionsDialogGui(wx.Dialog):
         if callback:
             self.Bind(wx.EVT_RADIOBUTTON, callback, rb2)
         hbox.Add(rb2, 0, wx.ALIGN_CENTER_VERTICAL)
+        if not enabled:
+            rb1.Enable(False)
+            rb2.Enable(False)
         if alignleft:
             spacer = wx.StaticText(self, label="", size=(70, -1))
             block.AddMany([(hbox, 0), (spacer, 0)])
