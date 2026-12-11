@@ -6,9 +6,7 @@ import os
 import datetime as dt
 # from shutil import copyfile
 from pymongo import MongoClient
-# from pymongo.collection import Collection
-# ingekopieerd vanwege cirular import, hetzelfde geldt voor logging
-# from probreg.shared import DataError, kopdict, statdict, catdict
+# from pymongo.collection import Collection - blijkbaar niet nodig
 cl = MongoClient()
 db = cl.probreg_database
 coll = db.default  # for now we only do one collection per database
@@ -97,53 +95,51 @@ def get_acties(fnaam, select=None, arch="", user=None):
     #         raise DataError("Foutief selectie-argument opgegeven")
     selections = {}
 
-    select_ids = {}
     item_lt = select.pop('idlt', '')
     enof = select.pop('id', '')
     item_gt = select.pop('idgt', '')
-    if enof not in ('', 'en', 'of'):
+    if enof == 'or':    # voor zolang ik niet door heb hoe ik dit moet realiseren
+        raise DataError('"Of" selectie bij "actie" werkt helaas niet')
+    if enof not in ('', 'and', 'or'):
         raise DataError('Foutieve waarde voor id-operator opgegeven')
     if enof and not all((item_lt, item_gt)):
         raise DataError("Operator alleen opgeven bij twee grenswaarden voor id")
     if all((item_lt, item_gt)) and not enof:
         raise DataError("Geen operator opgegeven bij twee grenswaarden voor id")
-    if item_lt:
-        # idclause += f'"lt": "{item_lt}"'
-        select_ids['lt'] = item_lt
-    if item_gt:
-        # if item_lt:
-        #     idclause += ', '
-        # idclause += f'"gt": "{item_gt}"'
-        select_ids["gt"] = item_gt
-    if select_ids:
-        # idclause = idclause.join(('{', '}'))
-        if enof == 'of':
-            # idclause = idclause.join(('{"or": ', '}'))
-            select_ids = {"or": select_ids}
-        # idclause = '"nummer": ' + idclause
-        # selections.append(idclause)
-        selections["nummer"] = select_ids
+    if enof == 'and':
+        selections['nummer'] = {'$gt': item_gt, '$lt': item_lt}
+    # elif enof == 'or':  - not possible momentarily
+    #     selections['nummer'] = {'$or': [{'$gt': item_gt}, {'$lt': item_lt}]}
+    elif item_lt:
+        selections['nummer'] = {'$lt': item_lt}
+    elif item_gt:
+        selections['nummer'] = {'$gt': item_gt}
 
     soortsel = select.pop('soort', '')
     if soortsel:
-        # soortsel = '"soort": "' + soortclause + '"'
-        # selections.append(soortsel)
-        selections['soort'] = soortsel
+        selections['soort'] = {"$in": soortsel}
 
     statsel = select.pop('status', '')
     if statsel:
-        # statsel = '"status": "' + statclause + '"'
-        # selections.append(statsel)
-        selections['status'] = statsel
+        selections['status'] = {"$in": statsel}
 
     textsel = select.pop('titel', '')
     if textsel:
-        # textsel = '"titel": {"regex": "\.*' + textclause + '\.*"}'
-        # selections.append(textsel)
-        selections['titel'] = {"regex": "\\.*" + textsel + "\\.*"}
-    subjectsel = select.pop('onderwerp', '')
-    if subjectsel:
-        selections['onderwerp'] = {"regex": "\\.*" + subjectsel + "\\.*"}
+        aboutsel = titlesel = ''
+        if textsel.get('about', ''):
+            aboutsel = {"$regex": textsel['about'], "$options": "si"}
+        if textsel.get('title', ''):
+            titlesel = {"$regex": textsel['title'], "$options": "si"}
+        if textsel.get('and', '') != '':
+            # if not textsel['enof'] and all((ask['titel'], ask['onderwerp'])):
+            #     raise DataError('"Of" is bij deze rubrieken nog niet mogelijk')
+            selections[f'${"and" if textsel["and"] else "or"}'] = [{'onderwerp': aboutsel},
+                                                                   {'titel': titlesel}]
+        else:
+            if aboutsel:
+                selections['onderwerp'] = aboutsel
+            if titlesel:
+                selections['titel'] = titlesel
 
     if select:
         raise DataError("Foutief selectie-argument opgegeven")
@@ -154,7 +150,7 @@ def get_acties(fnaam, select=None, arch="", user=None):
     archsel = True if arch == 'arch' else False if arch == '' else {'$in': [True, False]}
     selections['archived'] = archsel
     lijst = coll.find(selections)
-    return [(f'{x["jaar"]:04}-{x["nummer"]:04}', x['gemeld'], x['soort'], x['status'],
+    return [(x["nummer"], x['gemeld'], x['soort'], x['status'],
             x['bijgewerkt'], x['onderwerp'], x['titel'], x['archived']) for x in lijst]
 
 
@@ -236,9 +232,10 @@ class Actie:
     def read(self):
         "gegevens lezen van een bepaalde actie"
         self.exists = False
-        jaar, nummer = (int(x) for x in self.id.split('-'))
+        # jaar, nummer = (int(x) for x in self.id.split('-'))
         # actie = coll.find_one({'_id': self.actie_id})
-        actie = coll.find_one({'jaar': jaar, 'nummer': nummer})
+        # actie = coll.find_one({'jaar': jaar, 'nummer': nummer})
+        actie = coll.find_one({'nummer': self.id})
         if actie is None:
             raise DataError('Actie object does not exist')
         self.actie_id = actie['_id']

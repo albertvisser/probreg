@@ -893,6 +893,7 @@ class Page0Gui(PageGui, listmix.ColumnSorterMixin):
     def add_listitem(self, p0list, data):
         "add an item to the list"
         itemindex = p0list.InsertItem(p0list.GetItemCount(), data)
+        # data moet een getalswaarde zijn
         p0list.SetItemData(itemindex, int(''.join(data.split('-'))))
         return itemindex
 
@@ -971,9 +972,6 @@ class Page0Gui(PageGui, listmix.ColumnSorterMixin):
     def get_selected_action(self, p0list):
         "return the key of the selected action"
         data = str(p0list.GetItemData(p0list.GetFirstSelected()))
-        if len(data) < 8:
-            return f'{data:>4}'
-        return f'{data[:4]}-{data[4:]}'
 
     def get_list_row(self, p0list):
         "return the event list's selected row index"

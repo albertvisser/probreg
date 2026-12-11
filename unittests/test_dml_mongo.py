@@ -84,6 +84,9 @@ def test_get_nieuwetitel(monkeypatch):
     assert dmlm.get_nieuwetitel('') == '2022-0001'
     assert dmlm.get_nieuwetitel('', 2020) == '2020-0001'
 
+# 104           OR operator
+# 108           operator zonder twee operands
+# 111-155       vanaf if enof == "and"
 def test_get_acties(monkeypatch, capsys):
     """unittest for dml_mongo.get_acties
     """
@@ -108,38 +111,50 @@ def test_get_acties(monkeypatch, capsys):
         dmlm.get_acties('', select={'idlt': 'x', 'idgt': 'y'})
     assert str(excinfo.value) == "Geen operator opgegeven bij twee grenswaarden voor id"
     with pytest.raises(dmlm.DataError) as excinfo:
-        dmlm.get_acties('', select={'idlt': 'y', 'id': 'en'})
+        dmlm.get_acties('', select={'idlt': 'y', 'id': 'and'})
     assert str(excinfo.value) == "Operator alleen opgeven bij twee grenswaarden voor id"
     with pytest.raises(dmlm.DataError) as excinfo:
-        dmlm.get_acties('', select={'idgt': 'y', 'id': 'of'})
-    assert str(excinfo.value) == "Operator alleen opgeven bij twee grenswaarden voor id"
+        dmlm.get_acties('', select={'idgt': 'y', 'id': 'or'})
+    assert str(excinfo.value) == '"Of" selectie bij "actie" werkt helaas niet'
 
     # niet geïnteresseerd in het resultaat, wel in het vertalen van de zoekargumenten
     dmlm.get_acties('', select={'idlt': 'x'})
     assert capsys.readouterr().out == ('called collection.find() for selection'
-            " {'nummer': {'lt': 'x'}, 'archived': False}\n")
+            " {'nummer': {'$lt': 'x'}, 'archived': False}\n")
     dmlm.get_acties("", select={'idgt': 'y'})
     assert capsys.readouterr().out == ('called collection.find() for selection'
-            " {'nummer': {'gt': 'y'}, 'archived': False}\n")
-    dmlm.get_acties("", select={'idlt': 'x', 'id': 'en', 'idgt': 'y'})
+            " {'nummer': {'$gt': 'y'}, 'archived': False}\n")
+    dmlm.get_acties("", select={'idlt': 'x', 'id': 'and', 'idgt': 'y'})
     assert capsys.readouterr().out == ('called collection.find() for selection'
-            " {'nummer': {'lt': 'x', 'gt': 'y'}, 'archived': False}\n")
-    dmlm.get_acties("", select={'idlt': 'x', 'id': 'of', 'idgt': 'y'})
-    assert capsys.readouterr().out == ('called collection.find() for selection'
-            " {'nummer': {'or': {'lt': 'x', 'gt': 'y'}}, 'archived': False}\n")
+            " {'nummer': {'$gt': 'y', '$lt': 'x'}, 'archived': False}\n")
+    # dmlm.get_acties("", select={'idlt': 'x', 'id': 'or', 'idgt': 'y'})
+    # assert capsys.readouterr().out == ('called collection.find() for selection'
+    #         " {'nummer': {'$or': {'$lt': 'x', '$gt': 'y'}}, 'archived': False}\n")
 
-    dmlm.get_acties("", select={'soort': '1'})
+    dmlm.get_acties("", select={'soort': ['1']})
     assert capsys.readouterr().out == ('called collection.find() for selection'
-            " {'soort': '1', 'archived': False}\n")
-    dmlm.get_acties("", select={'status': '1'})
+                                       " {'soort': {'$in': ['1']}, 'archived': False}\n")
+    dmlm.get_acties("", select={'status': ['1']})
     assert capsys.readouterr().out == ('called collection.find() for selection'
-            " {'status': '1', 'archived': False}\n")
-    dmlm.get_acties("", select={'titel': 'x'})
-    assert capsys.readouterr().out == ('called collection.find() for selection'
-            " {'titel': {'regex': '\\\\.*x\\\\.*'}, 'archived': False}\n")
-    dmlm.get_acties("", select={'onderwerp': 'x'})
-    assert capsys.readouterr().out == ('called collection.find() for selection'
-            " {'onderwerp': {'regex': '\\\\.*x\\\\.*'}, 'archived': False}\n")
+                                       " {'status': {'$in': ['1']}, 'archived': False}\n")
+    dmlm.get_acties("", select={'titel': {'about': 'x'}})
+    assert capsys.readouterr().out == (
+            'called collection.find() for selection'
+            " {'onderwerp': {'$regex': 'x', '$options': 'si'}, 'archived': False}\n")
+    dmlm.get_acties("", select={'titel': {'title': 'x'}})
+    assert capsys.readouterr().out == (
+            'called collection.find() for selection'
+            " {'titel': {'$regex': 'x', '$options': 'si'}, 'archived': False}\n")
+    dmlm.get_acties("", select={'titel': {'about': 'x', 'title': 'y', 'and': True}})
+    assert capsys.readouterr().out == (
+            'called collection.find() for selection'
+            " {'$and': [{'onderwerp': {'$regex': 'x', '$options': 'si'}},"
+            " {'titel': {'$regex': 'y', '$options': 'si'}}], 'archived': False}\n")
+    dmlm.get_acties("", select={'titel': {'about': 'x', 'title': 'y', 'and': False}})
+    assert capsys.readouterr().out == (
+            'called collection.find() for selection'
+            " {'$or': [{'onderwerp': {'$regex': 'x', '$options': 'si'}},"
+            " {'titel': {'$regex': 'y', '$options': 'si'}}], 'archived': False}\n")
     with pytest.raises(dmlm.DataError) as excinfo:
         dmlm.get_acties('', select={'x': 'y'})
     assert str(excinfo.value) == "Foutief selectie-argument opgegeven"
