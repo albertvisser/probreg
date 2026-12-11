@@ -6346,7 +6346,6 @@ class TestSelectOptionsDialog:
                 "called SelectOptionsDialogGui.get_textentry_value with args ('zoek2',)\n"
                 "called SelectOptionsDialogGui.get_radiobutton_value with args ('and',)\n"
                 "called SelectOptionsDialogGui.get_radiobutton_value with args ('or',)\n")
-        # 2027-2045  if appbase.use_separate_subject
 
     def test_get_arch_selargs(self, monkeypatch, capsys):
         """unittest for SelectOptionsDialog.get_arch_selargs
