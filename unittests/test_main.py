@@ -841,22 +841,37 @@ class TestMainWindow:
             """
             nonlocal counter
             choice = ('XML', 'Django', 'MongoDB', 'Trac', 'something else')[counter]
-            print('called gui.get_choice_item()')
+            print('called gui.get_choice_item with args', args)
             counter += 1
             return choice
         monkeypatch.setattr(testee.gui, 'get_choice_item', mock_get_choice)
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.select_datatype()
         assert testobj.datatype == testee.shared.DataType.XML
+        assert capsys.readouterr().out == (
+                "called gui.get_choice_item with args"
+                " (None, 'Select backend:', ['XML', 'Django', 'MongoDB', 'Trac'])\n")
         testobj.select_datatype()
         assert testobj.datatype == testee.shared.DataType.SQL
+        assert capsys.readouterr().out == (
+                "called gui.get_choice_item with args"
+                " (None, 'Select backend:', ['XML', 'Django', 'MongoDB', 'Trac'])\n")
         testobj.select_datatype()
         assert testobj.datatype == testee.shared.DataType.MNG
+        assert capsys.readouterr().out == (
+                "called gui.get_choice_item with args"
+                " (None, 'Select backend:', ['XML', 'Django', 'MongoDB', 'Trac'])\n")
         testobj.select_datatype()
         assert testobj.datatype == testee.shared.DataType.TRC
+        assert capsys.readouterr().out == (
+                "called gui.get_choice_item with args"
+                " (None, 'Select backend:', ['XML', 'Django', 'MongoDB', 'Trac'])\n")
         with pytest.raises(SystemExit) as exc:
             testobj.select_datatype()
         assert str(exc.value) == 'No datatype selected'
+        assert capsys.readouterr().out == (
+                "called gui.get_choice_item with args"
+                " (None, 'Select backend:', ['XML', 'Django', 'MongoDB', 'Trac'])\n")
 
     def test_get_menu_data(self, monkeypatch, capsys):
         """unittest for MainWindow.get_menu_data

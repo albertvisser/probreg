@@ -93,7 +93,7 @@ class MainWindow:
     def select_datatype(self):
         "get datatype from user if not determinable from filename"
         self.filename = ''
-        choice = gui.get_choice_item(None, 'Select Mode', ['XML', 'Django', 'MongoDB', 'Trac'])
+        choice = gui.get_choice_item(None, 'Select backend:', ['XML', 'Django', 'MongoDB', 'Trac'])
         if choice == 'XML':
             self.datatype = shared.DataType.XML
         elif choice == 'Django':
